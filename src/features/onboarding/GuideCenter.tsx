@@ -7,7 +7,7 @@ import {
 import { ModalShell } from '../../components/ui/ModalShell';
 import type { UserRole } from '../../types';
 import { canAccessTab } from '../../lib/permissions';
-import { useOnboarding } from './OnboardingProvider';
+import { useOnboarding } from './useOnboarding';
 import { GUIDE_SECTIONS, guideSteps, type GuideSection } from './guides';
 
 const ICONS: Record<string, typeof LayoutDashboard> = {

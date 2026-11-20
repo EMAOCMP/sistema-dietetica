@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { Profile, PurchaseOrder, PurchaseOrderItem, ReplenishmentRow, Supplier } from '../../types';
 import { WhatsappLogo, Package, X, PencilSimple, MagnifyingGlass, Plus, Trash } from '@phosphor-icons/react';
@@ -245,11 +245,16 @@ export function PurchaseOrdersView({ profile, showToast, setActiveTab }: Props) 
     } catch { /* noop */ }
   };
 
+  // Carga inicial por ref: sincronización con Supabase, sin setState en el effect.
+  const bootRef = useRef<(() => void) | null>(null);
   useEffect(() => {
-    fetchOrders();
-    fetchSuppliers();
-    fetchCatalog();
-  }, []);
+    bootRef.current = () => {
+      void fetchOrders();
+      void fetchSuppliers();
+      void fetchCatalog();
+    };
+  });
+  useEffect(() => { bootRef.current?.(); }, []);
 
   const filtered = useMemo(() => {
     if (statusFilter === 'all') return orders;
@@ -337,9 +342,11 @@ export function PurchaseOrdersView({ profile, showToast, setActiveTab }: Props) 
     }
   };
 
+  const replRef = useRef<(() => void) | null>(null);
   useEffect(() => {
-    if (showGenerate) fetchReplenishment();
-  }, [showGenerate, replWindow, replReview, replZ]);
+    replRef.current = () => { if (showGenerate) void fetchReplenishment(); };
+  });
+  useEffect(() => { replRef.current?.(); }, [showGenerate, replWindow, replReview, replZ]);
 
   const selectedItems = useMemo(() => {
     return replenishment

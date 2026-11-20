@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { HardwareScannerEngine } from '../engines/HardwareScannerEngine';
 
 /**
@@ -6,19 +6,20 @@ import { HardwareScannerEngine } from '../engines/HardwareScannerEngine';
  * Delega en HardwareScannerEngine; API del hook sin cambios.
  */
 export function useHardwareScanner(onScan: (code: string) => void, enabled = false) {
-  const engineRef = useRef<HardwareScannerEngine | null>(null);
-  if (!engineRef.current) {
-    engineRef.current = new HardwareScannerEngine({ onDetected: () => {} });
-  }
-  engineRef.current.setCallbacks({ onDetected: onScan });
+  // El engine se crea una sola vez en el estado, sin leer refs durante el render.
+  const [engine] = useState(() => new HardwareScannerEngine({ onDetected: () => {} }));
+
+  // El callback siempre es el más reciente, sin reescribir nada en el render.
+  useEffect(() => {
+    engine.setCallbacks({ onDetected: onScan });
+  }, [engine, onScan]);
 
   useEffect(() => {
-    const engine = engineRef.current!;
     if (!enabled) {
       engine.stop();
       return;
     }
     engine.start();
     return () => engine.stop();
-  }, [enabled]);
+  }, [enabled, engine]);
 }

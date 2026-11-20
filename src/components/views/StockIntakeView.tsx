@@ -136,7 +136,7 @@ export function StockIntakeView({ showToast, profile }: { showToast?: (msg: stri
   useEffect(() => {
     scannerApi.setOnDetected(resolveBarcodeCode);
     return () => { scannerApi.setOnDetected(null); };
-  }, [resolveBarcodeCode]);
+  }, [resolveBarcodeCode, scannerApi]);
 
   useEffect(() => {
     fetchAll();

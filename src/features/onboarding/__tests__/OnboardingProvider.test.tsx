@@ -27,12 +27,13 @@ function installMemoryStorage() {
 }
 
 async function setup(userId: string | null = null) {
-  const mod = await import('../OnboardingProvider');
+  const { OnboardingProvider } = await import('../OnboardingProvider');
+  const { useOnboarding } = await import('../useOnboarding');
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <mod.OnboardingProvider userId={userId}>{children}</mod.OnboardingProvider>
+    <OnboardingProvider userId={userId}>{children}</OnboardingProvider>
   );
-  const view = renderHook(() => mod.useOnboarding(), { wrapper });
-  return { ...mod, view };
+  const view = renderHook(() => useOnboarding(), { wrapper });
+  return { view };
 }
 
 describe('OnboardingProvider', () => {

@@ -1,6 +1,11 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
 
+const monthOf = (value: string) => {
+  const d = value ? new Date(value + 'T00:00:00') : new Date();
+  return { month: d.getMonth(), year: d.getFullYear() };
+};
+
 interface DatePickerProps {
   startDate: string;
   endDate: string;
@@ -10,10 +15,8 @@ interface DatePickerProps {
 }
 
 export function DatePicker({ startDate, endDate, onChange, onClose, maxDate }: DatePickerProps) {
-  const [viewMonth, setViewMonth] = useState(() => {
-    const d = startDate ? new Date(startDate + 'T00:00:00') : new Date();
-    return { month: d.getMonth(), year: d.getFullYear() };
-  });
+  const [viewMonth, setViewMonth] = useState(() => monthOf(startDate));
+  const [syncedStart, setSyncedStart] = useState(startDate);
   const [hoveredDate, setHoveredDate] = useState<Date | null>(null);
   const [openMonth, setOpenMonth] = useState(false);
   const [openYear, setOpenYear] = useState(false);
@@ -29,12 +32,12 @@ export function DatePicker({ startDate, endDate, onChange, onClose, maxDate }: D
   const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   const dayNames = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
-  useEffect(() => {
-    if (startDate) {
-      const d = new Date(startDate + 'T00:00:00');
-      setViewMonth({ month: d.getMonth(), year: d.getFullYear() });
-    }
-  }, [startDate]);
+  // Ajuste del mes visible cuando cambia el rango entrante (patrón de React:
+  // corregir estado durante el render, sin setState dentro de un effect).
+  if (syncedStart !== startDate) {
+    setSyncedStart(startDate);
+    if (startDate) setViewMonth(monthOf(startDate));
+  }
 
   const daysInMonth = useMemo(() => {
     const firstDay = new Date(viewMonth.year, viewMonth.month, 1);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CaretDown } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
@@ -27,7 +27,7 @@ export function ActionDropdown({ label, items, onSelect, menuAlign = 'right' }: 
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
-  const updatePosition = () => {
+  const updatePosition = useCallback(() => {
     if (!btnRef.current) return;
     const rect = btnRef.current.getBoundingClientRect();
     const menuHeight = Math.min(items.length * 48 + 12, 360);
@@ -40,7 +40,7 @@ export function ActionDropdown({ label, items, onSelect, menuAlign = 'right' }: 
     let top = openUp ? rect.top - menuHeight - 6 : rect.bottom + 6;
     top = Math.max(8, Math.min(top, window.innerHeight - 8));
     setMenuPos({ top, left });
-  };
+  }, [items.length, menuAlign]);
 
   useEffect(() => {
     if (!open) return;
@@ -55,7 +55,7 @@ export function ActionDropdown({ label, items, onSelect, menuAlign = 'right' }: 
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', updatePosition);
     };
-  }, [open]);
+  }, [open, updatePosition]);
 
   const menu = open ? createPortal(
     <>

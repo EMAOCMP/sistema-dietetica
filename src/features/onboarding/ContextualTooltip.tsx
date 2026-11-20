@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Info, X } from 'lucide-react';
-import { useOnboarding } from './OnboardingProvider';
+import { useOnboarding } from './useOnboarding';
 
 interface ContextualTooltipProps {
   /** Clave única en localStorage. La primera vez muestra el tooltip. */
@@ -39,7 +39,11 @@ export function ContextualTooltip({ tipKey, title, children, trigger, className 
     <div className={`relative inline-flex ${className}`} ref={ref}>
       <button
         type="button"
-        onClick={(e) => { e.stopPropagation(); hasSeenTip(tipKey) ? setOpen((o) => !o) : show(); }}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (hasSeenTip(tipKey)) setOpen((o) => !o);
+          else show();
+        }}
         className="inline-flex items-center justify-center w-5 h-5 rounded-full text-slate-400 hover:text-brand-500 hover:bg-brand-500/10 transition cursor-pointer"
         title={title}
         aria-label={title}

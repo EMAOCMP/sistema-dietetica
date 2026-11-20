@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X, ArrowRight, ArrowLeft, Check, Sparkles, Compass } from 'lucide-react';
-import { useOnboarding } from './OnboardingProvider';
+import { useOnboarding } from './useOnboarding';
 import { guideSteps, guideTitle, type TourStep } from './guides';
 import { computeTipBox, type TipPlacement } from './tipPosition';
 
@@ -189,6 +189,17 @@ export function ProductTour({ activeTab, onNavigate }: ProductTourProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
 
+  // Limpieza del spotlight al cambiar de paso: va por ref para no setear states
+  // directamente dentro de los effects (es sincronización, no render).
+  const resetSpotlightRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    resetSpotlightRef.current = () => {
+      setRect(null);
+      setSide(null);
+      setTipPos(null);
+    };
+  });
+
   const steps = useMemo<TourStep[]>(() => {
     if (!tourOpen) return [];
     return guideSteps(activeGuide).filter((s) => !!s.view || !!findVisible(s.selector));
@@ -202,7 +213,7 @@ export function ProductTour({ activeTab, onNavigate }: ProductTourProps) {
   useEffect(() => {
     if (!tourOpen || !step?.view) return;
     if (activeTab !== step.view) {
-      setRect(null);
+      resetSpotlightRef.current?.();
       onNavigate(step.view);
     }
   }, [tourOpen, step, activeTab, onNavigate]);
@@ -217,9 +228,7 @@ export function ProductTour({ activeTab, onNavigate }: ProductTourProps) {
     let timer: number | undefined;
 
     // Evita que quede el spotlight del paso anterior mientras carga el nuevo.
-    setRect(null);
-    setSide(null);
-    setTipPos(null);
+    resetSpotlightRef.current?.();
 
     const sameRect = (a: Rect, b: Rect) =>
       Math.abs(a.top - b.top) < 1

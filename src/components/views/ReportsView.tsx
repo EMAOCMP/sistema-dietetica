@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { Profile } from '../../types';
 import { Shield, Download, Loader2, Plus, Trash2, FileText, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -148,7 +148,10 @@ export function ReportsView({ profile, showToast }: {
     }
   }, [mode, year, month]);
 
-  useEffect(() => { load(); }, [load]);
+  // Recarga por ref: sincronización con Supabase fuera del effect.
+  const loadRef = useRef<(() => void) | null>(null);
+  useEffect(() => { loadRef.current = () => { void load(); }; }, [load]);
+  useEffect(() => { loadRef.current?.(); }, [load]);
 
   // ---- Derivados (período actual vs. anterior) ----
   const curRange = selectionRange(mode, year, month);

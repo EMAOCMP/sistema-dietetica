@@ -229,7 +229,7 @@ export function ScannerProvider({ children }: { children: ReactNode }) {
     let list = cameras;
     if (!list.length) {
       list = await refreshCameras();
-      list.length && setCameras(list);
+      if (list.length) setCameras(list);
     }
 
     // Si el usuario no seleccionó explícitamente una cámara en esta sesión,
@@ -491,9 +491,8 @@ export function ScannerProvider({ children }: { children: ReactNode }) {
   useHardwareScanner(hardwareScan, true);
 
   useEffect(() => {
-    return () => {
-      void engineRef.current.stop();
-    };
+    const engine = engineRef.current;
+    return () => { void engine.stop(); };
   }, []);
 
   const value = useMemo<ScannerProviderApi>(() => ({

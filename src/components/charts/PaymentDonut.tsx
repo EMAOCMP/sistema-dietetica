@@ -27,15 +27,17 @@ export function PaymentDonut({ data, size = 150 }: PaymentDonutProps) {
   const sw = 22;
   const GAP = data.filter((s) => s.value > 0).length > 1 ? 1.5 : 0;
 
-  let acc = 0;
-  const segs = data
-    .map((s, i) => {
-      const pct = (s.value / total) * 100;
-      const start = acc;
-      acc += pct;
-      return { ...s, pct, start, i };
-    })
-    .filter((s) => s.pct > 0);
+  // Acumulación por reduce: sin reasignar variables durante el render.
+  const { segs } = data.reduce<{
+    acc: number;
+    segs: Array<{ label: string; value: number; color: string; pct: number; start: number; i: number }>;
+  }>((state, s, i) => {
+    const pct = (s.value / total) * 100;
+    return {
+      acc: state.acc + pct,
+      segs: pct > 0 ? [...state.segs, { ...s, pct, start: state.acc, i }] : state.segs,
+    };
+  }, { acc: 0, segs: [] });
 
   const shown = active !== null ? segs.find((s) => s.i === active) : null;
   const fmt$ = (n: number) => `$${n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

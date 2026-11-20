@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Compass, X, Play } from 'lucide-react';
-import { useOnboarding } from './OnboardingProvider';
+import { useOnboarding } from './useOnboarding';
 import { GUIDE_SECTIONS, guideSteps } from './guides';
 
 /**

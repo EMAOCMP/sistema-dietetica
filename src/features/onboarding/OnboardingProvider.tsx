@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { GuideId } from './guides';
 import { GUIDE_SECTIONS } from './guides';
+import { OnboardingContext, type OnboardingContextValue } from './onboardingContext';
 import {
   EMPTY_PROGRESS,
   clearLocalProgress,
@@ -10,38 +11,6 @@ import {
   type OnboardingProgress,
 } from './progressStore';
 import { fetchRemoteProgress, pushRemoteProgress } from '../../lib/onboardingProgress';
-
-interface OnboardingContextValue {
-  tourOpen: boolean;
-  tourStep: number;
-  activeGuide: GuideId;
-  guideOpen: boolean;
-  /** true cuando el estado local ya se combinó con el de la nube. */
-  ready: boolean;
-  openGuide: () => void;
-  closeGuide: () => void;
-  startTour: (guideId?: GuideId) => void;
-  endTour: () => void;
-  nextStep: () => void;
-  prevStep: () => void;
-  completedChapters: Record<string, boolean>;
-  isChapterDone: (id: string) => boolean;
-  markChapterDone: (id: string) => void;
-  hintSection: string | null;
-  requestSectionHint: (id: string) => void;
-  dismissHint: () => void;
-  hasSeenSection: (id: string) => boolean;
-  markSectionSeen: (id: string) => void;
-  hasVisitedSection: (id: string) => boolean;
-  markSectionVisited: (id: string) => void;
-  hasSeenTip: (key: string) => boolean;
-  markTipSeen: (key: string) => void;
-  isChecklistHidden: () => boolean;
-  hideChecklist: () => void;
-  resetProgress: () => void;
-}
-
-const OnboardingContext = createContext<OnboardingContextValue | null>(null);
 
 interface OnboardingProviderProps {
   /** Id del usuario autenticado. Si falta, el progreso queda solo en el dispositivo. */
@@ -92,10 +61,7 @@ export function OnboardingProvider({ userId, children }: OnboardingProviderProps
 
   /* ── Hidratación desde la nube ─────────────────────────────────────── */
   useEffect(() => {
-    if (!userId) {
-      setHydrated(true);
-      return;
-    }
+    if (!userId) return;
     let cancelled = false;
     (async () => {
       const remote = await fetchRemoteProgress(userId);
@@ -208,24 +174,21 @@ export function OnboardingProvider({ userId, children }: OnboardingProviderProps
     setHintSection(null);
   }, []);
 
-  // El hint contextual no debe tapar el tour ni el centro de guías.
-  useEffect(() => {
-    if (tourOpen || guideOpen) setHintSection(null);
-  }, [tourOpen, guideOpen]);
-
   const completedChapters = useMemo(() => toRecord(progress.chapters), [progress.chapters]);
 
   const value = useMemo<OnboardingContextValue>(() => ({
-    tourOpen, tourStep, activeGuide, guideOpen, ready: hydrated, openGuide, closeGuide,
+    tourOpen, tourStep, activeGuide, guideOpen, ready: !userId || hydrated, openGuide, closeGuide,
     startTour, endTour, nextStep, prevStep,
     completedChapters, isChapterDone, markChapterDone,
-    hintSection, requestSectionHint, dismissHint, hasSeenSection, markSectionSeen,
+    // El hint contextual no debe tapar el tour ni el centro de guías (derivado, no effect).
+    hintSection: tourOpen || guideOpen ? null : hintSection,
+    requestSectionHint, dismissHint, hasSeenSection, markSectionSeen,
     hasVisitedSection, markSectionVisited,
     hasSeenTip, markTipSeen,
     isChecklistHidden, hideChecklist,
     resetProgress,
   }), [
-    tourOpen, tourStep, activeGuide, guideOpen, hydrated, openGuide, closeGuide,
+    userId, tourOpen, tourStep, activeGuide, guideOpen, hydrated, openGuide, closeGuide,
     startTour, endTour, nextStep, prevStep,
     completedChapters, isChapterDone, markChapterDone,
     hintSection, requestSectionHint, dismissHint, hasSeenSection, markSectionSeen,
@@ -236,15 +199,4 @@ export function OnboardingProvider({ userId, children }: OnboardingProviderProps
   ]);
 
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;
-}
-
-export function useOnboarding(): OnboardingContextValue {
-  const ctx = useContext(OnboardingContext);
-  if (!ctx) throw new Error('useOnboarding debe usarse dentro de <OnboardingProvider>');
-  return ctx;
-}
-
-/** Helper: true si el tour ya se completó (o se saltó). */
-export function hasCompletedTour(): boolean {
-  return loadLocalProgress().tourDone;
 }

@@ -1,4 +1,5 @@
-export { OnboardingProvider, useOnboarding, hasCompletedTour } from './OnboardingProvider';
+export { OnboardingProvider } from './OnboardingProvider';
+export { useOnboarding, hasCompletedTour } from './useOnboarding';
 export { ProductTour } from './ProductTour';
 export { GuideCenter } from './GuideCenter';
 export { SectionHint } from './SectionHint';

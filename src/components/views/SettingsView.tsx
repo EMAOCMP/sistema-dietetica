@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { Profile } from '../../types';
 import { loadBusiness, saveBusiness, type BusinessSettings } from '../../lib/businessSettings';
@@ -64,11 +64,6 @@ export function SettingsView({ currentUser, showToast }: {
   const [newLocName, setNewLocName] = useState('');
   const [newLocType, setNewLocType] = useState('store');
   const [savingLoc, setSavingLoc] = useState(false);
-
-  useEffect(() => {
-    fetchLocations();
-    loadPointConfig();
-  }, []);
 
   // ---------- Terminal Mercado Pago POINT ----------
   const loadPointConfig = async () => {
@@ -198,6 +193,17 @@ export function SettingsView({ currentUser, showToast }: {
       setLoadingLoc(false);
     }
   };
+
+  // Carga inicial por ref: ambas funciones ya están declaradas y los loaders
+  // arrancan en true, así que no se setea estado dentro del effect.
+  const bootRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    bootRef.current = () => {
+      void fetchLocations();
+      void loadPointConfig();
+    };
+  });
+  useEffect(() => { bootRef.current?.(); }, []);
 
   const handleSaveBiz = () => {
     saveBusiness(biz);

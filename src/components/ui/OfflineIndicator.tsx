@@ -6,7 +6,6 @@ import { getPendingQueueCount } from '../../lib/syncEngine';
 export function OfflineIndicator() {
   const { isOnline, wasOffline } = useOnlineStatus();
   const [pendingCount, setPendingCount] = useState(0);
-  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     const updateCount = async () => {
@@ -19,22 +18,18 @@ export function OfflineIndicator() {
     return () => clearInterval(interval);
   }, []);
 
+  // El syncEngine procesa la cola automáticamente al volver online: acá solo
+  // seguimos el conteo. El estado "sincronizando" se deriva, no se setea en un effect.
   useEffect(() => {
-    if (isOnline && wasOffline && pendingCount > 0) {
-      setSyncing(true);
-      // El syncEngine ya procesa automáticamente al volver online
-      // Solo esperamos un poco y actualizamos
-      const checkSync = setInterval(async () => {
-        const count = await getPendingQueueCount();
-        setPendingCount(count);
-        if (count === 0) {
-          setSyncing(false);
-          clearInterval(checkSync);
-        }
-      }, 1000);
-      return () => clearInterval(checkSync);
-    }
-  }, [isOnline, wasOffline]);
+    if (!isOnline || !wasOffline || pendingCount === 0) return;
+    const checkSync = setInterval(async () => {
+      const count = await getPendingQueueCount();
+      setPendingCount(count);
+    }, 1000);
+    return () => clearInterval(checkSync);
+  }, [isOnline, wasOffline, pendingCount]);
+
+  const syncing = isOnline && wasOffline && pendingCount > 0;
 
   if (isOnline && pendingCount === 0 && !wasOffline) return null;
 

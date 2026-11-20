@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { Profile, UserRole } from '../../types';
 import {
@@ -58,12 +58,8 @@ export function UsersView({ currentUser }: UsersViewProps) {
   const [openRoleMenu, setOpenRoleMenu] = useState<string | null>(null);
   const [permissionsRole, setPermissionsRole] = useState<UserRole | null>(null);
 
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  const fetchUsers = async () => {
-    setLoading(true);
+  const fetchUsers = async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const { data, error } = await supabase
         .from('profiles')
@@ -78,6 +74,13 @@ export function UsersView({ currentUser }: UsersViewProps) {
       setLoading(false);
     }
   };
+
+  // Carga inicial por ref: `loading` arranca en true y fetchUsers ya está declarada.
+  const bootRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    bootRef.current = () => { void fetchUsers(false); };
+  });
+  useEffect(() => { bootRef.current?.(); }, []);
 
   const handleRoleChange = async (userId: string, newRole: UserRole) => {
     setOpenRoleMenu(null);
@@ -183,7 +186,7 @@ export function UsersView({ currentUser }: UsersViewProps) {
           </p>
         </div>
         <button
-          onClick={fetchUsers}
+          onClick={() => void fetchUsers()}
           className="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-brand-500/25 transition cursor-pointer"
         >
           <RefreshCw size={15} />
