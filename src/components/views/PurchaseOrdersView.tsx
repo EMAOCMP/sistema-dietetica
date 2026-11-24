@@ -708,56 +708,62 @@ const DemandBar = ({ stock, rop, target }: { stock: number; rop: number; target:
 
   return (
     <div className="p-4 lg:p-6 space-y-4 max-w-5xl mx-auto">
-      <div data-tour="purchaseorders-header" className="flex items-start justify-between gap-3 flex-wrap">
+      <header data-tour="purchaseorders-header" className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
             <Package className="text-emerald-600" size={22} /> Órdenes de compra
           </h1>
-          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 max-w-2xl">
             Pedidos a proveedores según el stock objetivo y la demanda de ventas. Se crea una orden por proveedor.
           </p>
         </div>
         {canManage && (
           <button
             onClick={() => setShowGenerate(true)}
-            className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition active:scale-95 cursor-pointer shadow-sm flex items-center gap-2"
+            className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition active:scale-95 cursor-pointer shadow-sm flex items-center justify-center gap-2 shrink-0"
           >
             <Plus size={16} weight="bold" /> Generar orden
           </button>
         )}
-      </div>
+      </header>
 
-      <div data-tour="purchaseorders-kpis" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {[
-          { label: 'Borradores', value: String(counts.draft), sub: 'sin enviar al proveedor', tone: 'text-slate-800 dark:text-slate-200' },
-          { label: 'Enviadas', value: String(counts.sent), sub: 'pendientes de entrega', tone: 'text-sky-700 dark:text-sky-300' },
-          { label: 'Recibidas', value: String(counts.received), sub: 'ingresadas al stock', tone: 'text-emerald-700 dark:text-emerald-300' },
-          { label: 'Valor pendiente', value: `$${fmt(pendingValue)}`, sub: 'borradores + enviadas', tone: 'text-slate-900 dark:text-white' },
-        ].map((k) => (
-          <div key={k.label} className="p-3 rounded-2xl bg-white dark:bg-[#1F1F1F] border border-slate-200 dark:border-[#333333] shadow-sm">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">{k.label}</p>
-            <p className={`text-lg font-extrabold tnum mt-0.5 ${k.tone}`}>{k.value}</p>
-            <p className="text-[10px] text-slate-400 dark:text-zinc-500">{k.sub}</p>
-          </div>
-        ))}
-      </div>
+      <section data-tour="purchaseorders-kpis" className="rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-sm dark:border-[#333333] dark:bg-[#1F1F1F]">
+        <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Resumen</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            { label: 'Borradores', value: String(counts.draft), sub: 'sin enviar al proveedor', tone: 'text-slate-800 dark:text-slate-200' },
+            { label: 'Enviadas', value: String(counts.sent), sub: 'pendientes de entrega', tone: 'text-sky-700 dark:text-sky-300' },
+            { label: 'Recibidas', value: String(counts.received), sub: 'ingresadas al stock', tone: 'text-emerald-700 dark:text-emerald-300' },
+            { label: 'Valor pendiente', value: `$${fmt(pendingValue)}`, sub: 'borradores + enviadas', tone: 'text-slate-900 dark:text-white' },
+          ].map((k) => (
+            <div key={k.label} className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-[#333333]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">{k.label}</p>
+              <p className={`text-lg font-extrabold tnum mt-0.5 ${k.tone}`}>{k.value}</p>
+              <p className="text-[10px] text-slate-400 dark:text-zinc-500">{k.sub}</p>
+            </div>
+          ))}
+        </div>
+      </section>
 
-      <div data-tour="purchaseorders-filters" className="flex gap-1 overflow-x-auto p-1 rounded-xl bg-slate-100 dark:bg-white/5 w-fit max-w-full">
-        {(['all', 'draft', 'sent', 'received', 'cancelled'] as const).map((f) => (
-          <button
-            key={f}
-            onClick={() => setStatusFilter(f)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
-              statusFilter === f
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-emerald-600 dark:text-white'
-                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
-            }`}
-          >
-            {f === 'all' ? 'Todas' : STATUS_LABEL[f]}
-            <span className="tnum text-[10px] opacity-70">{counts[f]}</span>
-          </button>
-        ))}
-      </div>
+      <section data-tour="purchaseorders-filters" className="rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-sm dark:border-[#333333] dark:bg-[#1F1F1F] space-y-2">
+        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Listado</p>
+        <div className="flex gap-1 overflow-x-auto p-1 rounded-xl bg-slate-100 dark:bg-white/5 w-fit max-w-full">
+          {(['all', 'draft', 'sent', 'received', 'cancelled'] as const).map((f) => (
+            <button
+              key={f}
+              onClick={() => setStatusFilter(f)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
+                statusFilter === f
+                  ? 'bg-white text-slate-900 shadow-sm dark:bg-emerald-600 dark:text-white'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              {f === 'all' ? 'Todas' : STATUS_LABEL[f]}
+              <span className="tnum text-[10px] opacity-70">{counts[f]}</span>
+            </button>
+          ))}
+        </div>
+      </section>
 
       {loading ? (
         <div className="flex items-center justify-center py-12"><Loader2 className="animate-spin" size={24} /></div>

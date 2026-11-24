@@ -667,7 +667,7 @@ export function StockIntakeView({ showToast, profile }: { showToast?: (msg: stri
 
   return (
     <div className="p-4 lg:p-6 space-y-4 max-w-5xl mx-auto">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
             <PackagePlus className="text-emerald-600" size={22} /> Ingreso de mercadería
@@ -675,12 +675,12 @@ export function StockIntakeView({ showToast, profile }: { showToast?: (msg: stri
               Creás un ingreso como <strong>borrador</strong>, agregás productos y recién al <strong>confirmarlo</strong> se suma el stock y queda el movimiento registrado. Así podés revisar antes de impactar.
             </ContextualTooltip>
           </h1>
-          <p className="text-xs text-slate-500 font-semibold mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-zinc-400 font-semibold mt-1 max-w-2xl">
             Cargá la mercadería recibida. El stock se suma recién al confirmar.
           </p>
         </div>
         {!activeReceipt && (
-          <div className="flex gap-2 flex-wrap">
+          <div className="flex gap-2 flex-wrap shrink-0">
             {canTransfer && locations.length >= 2 && (
               <button
                 onClick={() => setShowTransfer((v) => !v)}
@@ -698,11 +698,12 @@ export function StockIntakeView({ showToast, profile }: { showToast?: (msg: stri
             </button>
           </div>
         )}
-      </div>
+      </header>
 
       {/* Borradores pendientes (incluye los generados desde una Orden de compra) */}
       {!activeReceipt && drafts.length > 0 && (
-        <div className="rounded-2xl border-2 border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-3 sm:p-4 space-y-2">
+        <section className="rounded-2xl border-2 border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-3 sm:p-4 space-y-2">
+          <p className="text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-300">Pendientes</p>
           <div className="flex items-center gap-2">
             <RotateCcw size={16} className="text-amber-600 dark:text-amber-400 shrink-0" />
             <p className="text-sm font-extrabold text-amber-800 dark:text-amber-200">
@@ -774,7 +775,7 @@ export function StockIntakeView({ showToast, profile }: { showToast?: (msg: stri
               Y {drafts.length - 5} más abajo en el historial.
             </p>
           )}
-        </div>
+        </section>
       )}
 
       {/* Transferencia entre ubicaciones */}
@@ -1156,15 +1157,18 @@ export function StockIntakeView({ showToast, profile }: { showToast?: (msg: stri
       )}
 
       {/* Historial */}
-      <div data-tour="intake-list" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 space-y-2">
-        <p className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center justify-between">
-          <span>Últimos ingresos</span>
+      <section data-tour="intake-list" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3 shadow-sm">
+        <div className="flex items-end justify-between gap-2 flex-wrap">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Historial</p>
+            <p className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Últimos ingresos confirmados, borradores y cancelados.</p>
+          </div>
           {receipts.length > 0 && (
             <span className="text-[10px] font-bold text-slate-400 normal-case tracking-normal">
               {receipts.length} recientes · tocá para ver detalle
             </span>
           )}
-        </p>
+        </div>
         {receipts.length === 0 ? (
           <div className="py-8 text-center">
             <PackagePlus size={28} className="mx-auto text-slate-300 dark:text-slate-600 mb-2" />
@@ -1269,7 +1273,7 @@ export function StockIntakeView({ showToast, profile }: { showToast?: (msg: stri
             )}
           </div>
         ))}
-      </div>
+      </section>
 
       {scannerOpen && (
         <ScannerModal
