@@ -346,26 +346,25 @@ export function SettingsView({ currentUser, showToast }: {
 
   return (
     <div className="p-4 lg:p-6 space-y-4 max-w-3xl mx-auto">
-      <div>
+      <header>
         <h1 className="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
           <Store className="text-emerald-600" size={22} /> Configuración
         </h1>
-        <p className="text-xs text-slate-500 font-semibold">Datos del negocio y ubicaciones de stock. Solo administradores.</p>
-      </div>
+        <p className="text-xs text-slate-500 dark:text-zinc-400 font-semibold mt-1">Datos del negocio y ubicaciones de stock. Solo administradores.</p>
+      </header>
 
-      {/* Ayuda */}
-      <div data-tour="settings-help" className="glass-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <section data-tour="settings-help" className="glass-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Ayuda</p>
+          <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Ayuda</p>
           <p className="text-sm text-slate-600 dark:text-slate-300 font-medium mt-0.5">Volvé a ver el recorrido guiado de la app.</p>
         </div>
         <button onClick={openGuide} className="px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold transition cursor-pointer flex items-center gap-1.5 self-start sm:self-auto shrink-0">
           <Sparkles size={16} /> Ver recorrido
         </button>
-      </div>
+      </section>
 
-      {/* Datos del negocio */}
-      <div data-tour="settings-business" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3">
+      <section data-tour="settings-business" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3 shadow-sm">
+        <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Negocio</p>
         <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Datos del negocio (tickets)</p>
         <div className="grid sm:grid-cols-2 gap-2">
           <label className="text-[11px] font-bold text-slate-500">Nombre
@@ -404,12 +403,12 @@ export function SettingsView({ currentUser, showToast }: {
           className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition cursor-pointer flex items-center gap-1.5">
           <Save size={16} /> Guardar datos
         </button>
-      </div>
+      </section>
 
-      {/* Fiscal y comercial */}
-      <div className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3">
+      <section className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3 shadow-sm">
+        <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Fiscal y comercial</p>
         <p className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-          <ReceiptText size={14} /> Fiscal y comercial
+          <ReceiptText size={14} /> Parámetros de facturación
         </p>
         <div className="grid sm:grid-cols-3 gap-2">
           <div className="text-[11px] font-bold text-slate-500">Alícuota IVA
@@ -444,10 +443,10 @@ export function SettingsView({ currentUser, showToast }: {
           className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition cursor-pointer flex items-center gap-1.5">
           <Save size={16} /> Guardar parámetros
         </button>
-      </div>
+      </section>
 
-      {/* Horario de la meta diaria */}
-      <div className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3">
+      <section className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3 shadow-sm">
+        <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Metas</p>
         <p className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
           <Clock size={14} /> Horario de la meta diaria
         </p>
@@ -469,10 +468,10 @@ export function SettingsView({ currentUser, showToast }: {
           className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition cursor-pointer flex items-center gap-1.5">
           <Save size={16} /> Guardar horario
         </button>
-      </div>
+      </section>
 
-      {/* Mercado Pago */}
-      <div data-tour="settings-mp" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3">
+      <section data-tour="settings-mp" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3 shadow-sm">
+        <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Pagos</p>
         <p className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
           <span>💙 Mercado Pago (Integración POS y Links de Pago)</span>
         </p>
@@ -526,10 +525,10 @@ export function SettingsView({ currentUser, showToast }: {
             {mpTesting ? <Loader2 size={16} className="animate-spin" /> : null} Probar conexión (Edge Function)
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Terminal Mercado Pago POINT */}
-      <div data-tour="settings-point" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3">
+      <section data-tour="settings-point" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3 shadow-sm">
+        <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Terminal</p>
         <p className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
           <span>📟 Terminal Point (Point Smart)</span>
         </p>
@@ -642,10 +641,10 @@ export function SettingsView({ currentUser, showToast }: {
             </p>
           </>
         )}
-      </div>
+      </section>
 
-      {/* Respaldo */}
-      <div data-tour="settings-backup" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3">
+      <section data-tour="settings-backup" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3 shadow-sm">
+        <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Respaldo</p>
         <p className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
           <Download size={14} /> Respaldo CSV
         </p>
@@ -661,10 +660,10 @@ export function SettingsView({ currentUser, showToast }: {
             Ventas (últimas 1000)
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Ubicaciones */}
-      <div className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3">
+      <section className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3 shadow-sm">
+        <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Ubicaciones</p>
         <p className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
           <MapPin size={14} /> Ubicaciones de stock
         </p>
@@ -724,7 +723,7 @@ export function SettingsView({ currentUser, showToast }: {
         )}
         </>
         )}
-      </div>
+      </section>
     </div>
   );
 }

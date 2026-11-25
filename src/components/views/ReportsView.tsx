@@ -304,14 +304,14 @@ export function ReportsView({ profile, showToast }: {
 
   return (
     <div className="p-4 lg:p-6 space-y-4 max-w-5xl mx-auto">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">Reporte de Ganancias</h1>
-          <p className="text-xs text-slate-500 font-semibold">
+          <p className="text-xs text-slate-500 dark:text-zinc-400 font-semibold mt-1">
             {periodoTexto} · ganancia bruta, gastos y ganancia neta por período
           </p>
         </div>
-        <div data-tour="reports-export" className="flex flex-wrap gap-2">
+        <div data-tour="reports-export" className="flex flex-wrap gap-2 shrink-0">
           <button onClick={handleExportCsv}
             className="px-3.5 py-2 bg-white border-2 border-slate-200 dark:border-[#333333] dark:bg-[#1F1F1F] text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold hover:bg-slate-50 dark:hover:bg-[#232323] transition cursor-pointer flex items-center gap-1.5">
             <Download size={14} /> CSV
@@ -321,10 +321,10 @@ export function ReportsView({ profile, showToast }: {
             <FileText size={14} /> PDF
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Controles */}
-      <div data-tour="reports-range" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-3 flex flex-wrap items-center gap-2">
+      <section data-tour="reports-range" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-3 sm:p-4 flex flex-wrap items-center gap-2 shadow-sm">
+        <p className="w-full text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Período</p>
         <div className="flex rounded-xl border-2 border-slate-200 dark:border-[#333333] overflow-hidden">
           {([['day', 'Diario'], ['week', 'Semanal'], ['month', 'Mensual']] as const).map(([m, label]) => (
             <button key={m} onClick={() => setMode(m)}
@@ -360,7 +360,7 @@ export function ReportsView({ profile, showToast }: {
           </button>
         </div>
         {loading && <Loader2 size={16} className="animate-spin text-slate-400" />}
-      </div>
+      </section>
 
       {error && (
         <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-2xl p-3 text-sm font-semibold text-red-600 dark:text-red-400">
@@ -368,8 +368,9 @@ export function ReportsView({ profile, showToast }: {
         </div>
       )}
 
-      {/* KPIs con Δ vs. período anterior */}
-      <div data-tour="reports-kpis" className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2">
+      <section data-tour="reports-kpis" className="rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-sm dark:border-[#333333] dark:bg-[#1F1F1F]">
+        <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Resumen</p>
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2">
         <Kpi label="Tickets" value={String(totals.tickets)} delta={deltaPct(totals.tickets, prevTotals.tickets)} />
         <Kpi label="Facturación" value={money0(totals.revenue)} delta={deltaPct(totals.revenue, prevTotals.revenue)} />
         <Kpi label="Ganancia bruta" value={money0(totals.grossProfit)} delta={deltaPct(totals.grossProfit, prevTotals.grossProfit)} />
@@ -381,12 +382,13 @@ export function ReportsView({ profile, showToast }: {
           delta={marginPct(totals.revenue, totals.netProfit) - marginPct(prevTotals.revenue, prevTotals.netProfit)}
           suffix=" pp"
         />
-      </div>
+        </div>
+      </section>
 
-      {/* Tabla por período */}
-      <div className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] overflow-hidden">
+      <section className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] overflow-hidden shadow-sm">
         <div className="px-4 pt-4 pb-2">
-          <p className="text-xs font-black text-slate-400 uppercase tracking-widest">
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Detalle por período</p>
+          <p className="text-xs font-black text-slate-400 uppercase tracking-widest mt-1">
             {mode === 'day' ? 'Detalle diario' : mode === 'week' ? 'Detalle semanal' : 'Detalle mensual'}
           </p>
         </div>
@@ -458,7 +460,7 @@ export function ReportsView({ profile, showToast }: {
             </table>
           </div>
         )}
-      </div>
+      </section>
 
       {/* Ganancia por vendedor */}
       {sellers.length > 0 && (
@@ -481,8 +483,8 @@ export function ReportsView({ profile, showToast }: {
         </div>
       )}
 
-      {/* Gastos */}
-      <div data-tour="reports-expenses" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 space-y-3">
+      <section data-tour="reports-expenses" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3 shadow-sm">
+        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Gastos</p>
         <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Gastos del negocio</p>
         {!expensesAvailable ? (
           <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-xl p-3 text-xs font-semibold text-amber-700 dark:text-amber-400">
@@ -576,7 +578,7 @@ export function ReportsView({ profile, showToast }: {
             )}
           </>
         )}
-      </div>
+      </section>
     </div>
   );
 }

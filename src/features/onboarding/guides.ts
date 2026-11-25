@@ -25,7 +25,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
   { id: 'products', title: 'Productos y stock', desc: 'Alta, precios, márgenes, filtros, importación y exportación.', level: 'esencial', minutes: 2 },
   { id: 'intake', title: 'Ingreso de stock', desc: 'Compras a proveedores: borrador, escaneo y confirmación.', level: 'basico', minutes: 1 },
   { id: 'purchaseorders', title: 'Órdenes de compra', desc: 'Reposición sugerida por stock y ventas; borrador, envío y recepción.', level: 'basico', minutes: 2 },
-  { id: 'history', title: 'Pedidos e historial', desc: 'Filtrar ventas, ver el detalle, reimprimir y anular.', level: 'basico', minutes: 1 },
+  { id: 'history', title: 'Historial y Trazabilidad', desc: 'Filtrar ventas, ver el detalle, reimprimir y anular.', level: 'basico', minutes: 1 },
   { id: 'activity', title: 'Mi actividad', desc: 'Tus ventas y movimientos de stock, solo lo que hiciste vos.', level: 'basico', minutes: 1 },
   { id: 'cashclose', title: 'Cierre de caja', desc: 'Fondo, retiros, gastos, conteo, diferencias e impresión del cierre.', level: 'avanzado', minutes: 2 },
   { id: 'reports', title: 'Reportes', desc: 'Rentabilidad, gastos del negocio, ganancia neta y exportación a PDF/Excel.', level: 'avanzado', minutes: 2 },

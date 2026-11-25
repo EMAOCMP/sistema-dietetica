@@ -171,7 +171,7 @@ export function UsersView({ currentUser }: UsersViewProps) {
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
+      <header className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-brand-500/15 flex items-center justify-center">
@@ -179,7 +179,7 @@ export function UsersView({ currentUser }: UsersViewProps) {
             </div>
             Gestión de Usuarios y Permisos
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
             {canChangeRoles
               ? 'Administra los roles del personal y revisa su actividad.'
               : 'Consulta el equipo y su actividad (solo el admin cambia roles).'}
@@ -187,34 +187,37 @@ export function UsersView({ currentUser }: UsersViewProps) {
         </div>
         <button
           onClick={() => void fetchUsers()}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-brand-500/25 transition cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-brand-500/25 transition cursor-pointer shrink-0"
         >
           <RefreshCw size={15} />
           Actualizar Lista
         </button>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        {([
-          { key: 'admin' as const, label: 'Admins', icon: Crown, color: 'text-purple-400', bg: 'bg-purple-500/10' },
-          { key: 'supervisor' as const, label: 'Supervisores', icon: Eye, color: 'text-sky-400', bg: 'bg-sky-500/10' },
-          { key: 'vendedor' as const, label: 'Vendedores', icon: ShoppingCart, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
-        ]).map((s) => (
-          <div key={s.key} className="glass-card rounded-2xl p-4 flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-xl ${s.bg} flex items-center justify-center shrink-0`}>
-              <s.icon size={18} className={s.color} />
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-sm dark:border-[#333333] dark:bg-[#1F1F1F]">
+        <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Resumen</p>
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          {([
+            { key: 'admin' as const, label: 'Admins', icon: Crown, color: 'text-purple-400', bg: 'bg-purple-500/10' },
+            { key: 'supervisor' as const, label: 'Supervisores', icon: Eye, color: 'text-sky-400', bg: 'bg-sky-500/10' },
+            { key: 'vendedor' as const, label: 'Vendedores', icon: ShoppingCart, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+          ]).map((s) => (
+            <div key={s.key} className="rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-[#333333] p-4 flex items-center gap-3">
+              <div className={`w-10 h-10 rounded-xl ${s.bg} flex items-center justify-center shrink-0`}>
+                <s.icon size={18} className={s.color} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-2xl font-extrabold tnum text-slate-900 dark:text-white leading-none">
+                  {roleCounts[s.key]}
+                </p>
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mt-1 truncate">
+                  {s.label}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="text-2xl font-extrabold tnum text-slate-900 dark:text-white leading-none">
-                {roleCounts[s.key]}
-              </p>
-              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mt-1 truncate">
-                {s.label}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </section>
 
       {successMsg && (
         <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 rounded-2xl text-sm flex items-center gap-2.5">
@@ -223,7 +226,10 @@ export function UsersView({ currentUser }: UsersViewProps) {
         </div>
       )}
 
-      <div data-tour="users-list" className="glass-card rounded-3xl overflow-hidden">
+      <section data-tour="users-list" className="glass-card rounded-3xl overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-100 dark:border-white/5">
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Usuarios</p>
+        </div>
         {loading ? (
           <div className="p-12 text-center text-slate-400 flex flex-col items-center gap-3">
             <Loader2 size={28} className="animate-spin text-brand-400" />
@@ -354,7 +360,7 @@ export function UsersView({ currentUser }: UsersViewProps) {
             </table>
           </div>
         )}
-      </div>
+      </section>
 
       <RolePermissionsMatrix />
 

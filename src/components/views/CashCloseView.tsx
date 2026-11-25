@@ -351,21 +351,24 @@ export function CashCloseView({ profile, showToast }: {
 
   return (
     <div className="p-4 lg:p-6 space-y-4 max-w-3xl mx-auto">
-      <div className="flex items-center justify-between flex-wrap gap-2">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
             <Calculator className="text-emerald-600" size={22} /> Cierre de caja
           </h1>
-          <p className="text-xs text-slate-500 font-semibold">Esperado del día vs contado real del cajón.</p>
+          <p className="text-xs text-slate-500 dark:text-zinc-400 font-semibold mt-1">Esperado del día vs contado real del cajón.</p>
         </div>
-        <input
-          type="date"
-          value={date}
-          max={todayISO()}
-          onChange={(e) => e.target.value && setDate(e.target.value)}
-          className="px-3 py-2 border-2 border-slate-200 dark:border-[#333333] rounded-xl text-sm font-bold text-slate-900 dark:text-white bg-white dark:bg-[#232323] focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-        />
-      </div>
+        <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+          Fecha
+          <input
+            type="date"
+            value={date}
+            max={todayISO()}
+            onChange={(e) => e.target.value && setDate(e.target.value)}
+            className="mt-1 block px-3 py-2 border-2 border-slate-200 dark:border-[#333333] rounded-xl text-sm font-bold text-slate-900 dark:text-white bg-white dark:bg-[#232323] focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+          />
+        </label>
+      </header>
 
       {loading ? (
         <p className="text-center text-slate-500 dark:text-slate-400 py-8 flex items-center justify-center gap-2">
@@ -373,23 +376,27 @@ export function CashCloseView({ profile, showToast }: {
         </p>
       ) : (
         <>
-          <div data-tour="cashclose-summary" className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {[
-              { label: 'Ventas', value: String(stats.count), mono: true },
-              { label: 'Total', value: money(stats.total), mono: true },
-              { label: 'Efectivo esperado', value: money(expected), mono: true, hi: true },
-              { label: 'Transf. + Tarjeta + MP', value: money(stats.transfer + stats.card + stats.mp), mono: true },
-            ].map((k) => (
-              <div key={k.label} className={`rounded-2xl border-2 p-3 ${k.hi ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 dark:border-emerald-500/40' : 'border-slate-200 dark:border-[#333333] bg-white dark:bg-[#1F1F1F]'}`}>
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">{k.label}</p>
-                <p className="text-lg font-extrabold text-slate-900 dark:text-white tabular-nums">{k.value}</p>
-              </div>
-            ))}
-          </div>
+          <section data-tour="cashclose-summary" className="rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-sm dark:border-[#333333] dark:bg-[#1F1F1F]">
+            <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Resumen</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[
+                { label: 'Ventas', value: String(stats.count), mono: true },
+                { label: 'Total', value: money(stats.total), mono: true },
+                { label: 'Efectivo esperado', value: money(expected), mono: true, hi: true },
+                { label: 'Transf. + Tarjeta + MP', value: money(stats.transfer + stats.card + stats.mp), mono: true },
+              ].map((k) => (
+                <div key={k.label} className={`rounded-xl border p-3 ${k.hi ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 dark:border-emerald-500/40' : 'border-slate-100 dark:border-[#333333] bg-slate-50 dark:bg-white/5'}`}>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">{k.label}</p>
+                  <p className="text-lg font-extrabold text-slate-900 dark:text-white tabular-nums">{k.value}</p>
+                </div>
+              ))}
+            </div>
+          </section>
 
-          <div data-tour="cashclose-movements" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 space-y-3">
+          <section data-tour="cashclose-movements" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3 shadow-sm">
             <div>
-              <p className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Efectivo del día</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Movimientos</p>
+              <p className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mt-1">Efectivo del día</p>
               <p className="text-[11px] font-semibold text-slate-500 tabular-nums mt-1">
                 Fondo {money(opening)} + Ventas {money(stats.cash)} + Ingresos {money(cashIn)}
                 {' '}− Retiros {money(cashOut)} − Gastos {money(cashExpenses)} ={' '}
@@ -494,9 +501,10 @@ export function CashCloseView({ profile, showToast }: {
                 Incluye {money(cashExpenses)} de gastos pagados en efectivo (Reporte de Ganancias).
               </p>
             )}
-          </div>
+          </section>
 
-          <div data-tour="cashclose-count" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 space-y-3">
+          <section data-tour="cashclose-count" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3 shadow-sm">
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Conteo</p>
             <div className="grid sm:grid-cols-2 gap-2">
               <label className="text-[11px] font-bold text-slate-500">
                 <span className="flex items-center justify-between gap-2">
@@ -568,11 +576,12 @@ export function CashCloseView({ profile, showToast }: {
                 <Printer size={16} />
               </button>
             </div>
-          </div>
+          </section>
         </>
       )}
 
-      <div data-tour="cashclose-history" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 space-y-1.5">
+      <section data-tour="cashclose-history" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-2 shadow-sm">
+        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Historial</p>
         <p className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Últimos cierres</p>
         {history.length === 0 ? (
           <p className="text-sm text-slate-500 dark:text-slate-400 font-semibold">Todavía no hay cierres.</p>
@@ -589,7 +598,7 @@ export function CashCloseView({ profile, showToast }: {
             </span>
           </div>
         ))}
-      </div>
+      </section>
 
       {/* Comprobante de impresión (solo visible al imprimir) */}
       <div id="cashclose-print-area">

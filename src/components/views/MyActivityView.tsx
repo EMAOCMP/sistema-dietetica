@@ -142,42 +142,45 @@ export function MyActivityView({ profile }: { profile: Profile | null }) {
 
   return (
     <div className="p-4 lg:p-6 space-y-4 max-w-3xl mx-auto">
-      <div>
+      <header>
         <h1 className="text-xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
           <Activity className="text-emerald-600" size={22} /> Mi actividad
         </h1>
-        <p className="text-xs text-slate-500 font-semibold">
+        <p className="text-xs text-slate-500 dark:text-zinc-400 font-semibold mt-1">
           {profile?.full_name} · {profile?.role}
         </p>
-      </div>
+      </header>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex rounded-xl border-2 border-slate-200 dark:border-[#333333] overflow-hidden">
-          {RANGES.map((r) => (
-            <button
-              key={r.key}
-              onClick={() => setRange(r.key)}
-              className={`px-3 py-1.5 text-xs font-bold transition cursor-pointer ${range === r.key
-                ? 'bg-emerald-600 text-white'
-                : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5'}`}
-            >
-              {r.label}
-            </button>
-          ))}
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-sm dark:border-[#333333] dark:bg-[#1F1F1F] space-y-3">
+        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Resumen</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-xl border-2 border-slate-200 dark:border-[#333333] overflow-hidden">
+            {RANGES.map((r) => (
+              <button
+                key={r.key}
+                onClick={() => setRange(r.key)}
+                className={`px-3 py-1.5 text-xs font-bold transition cursor-pointer ${range === r.key
+                  ? 'bg-emerald-600 text-white'
+                  : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5 dark:text-slate-400'}`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
+            {loading ? 'Calculando…' : (
+              <>
+                {completed.length} {completed.length === 1 ? 'venta' : 'ventas'}
+                {cancelledCount > 0 && <span className="text-red-500"> · {cancelledCount} anulada{cancelledCount === 1 ? '' : 's'}</span>}
+                {' · '}
+                <span className="font-extrabold text-emerald-600 tnum">{fmtMoney(totalSold)}</span>
+              </>
+            )}
+          </p>
         </div>
-        <p className="text-xs font-bold text-slate-500">
-          {loading ? 'Calculando…' : (
-            <>
-              {completed.length} {completed.length === 1 ? 'venta' : 'ventas'}
-              {cancelledCount > 0 && <span className="text-red-500"> · {cancelledCount} anulada{cancelledCount === 1 ? '' : 's'}</span>}
-              {' · '}
-              <span className="font-extrabold text-emerald-600 tnum">{fmtMoney(totalSold)}</span>
-            </>
-          )}
-        </p>
-      </div>
+      </section>
 
-      <div data-tour="activity-sales" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 space-y-2">
+      <section data-tour="activity-sales" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-2 shadow-sm">
         <div className="flex items-baseline justify-between gap-2">
           <p className="text-xs font-black text-slate-400 uppercase tracking-widest">
             Mis ventas ({sales.length})
@@ -214,9 +217,9 @@ export function MyActivityView({ profile }: { profile: Profile | null }) {
             })}
           </div>
         )}
-      </div>
+      </section>
 
-      <div data-tour="activity-moves" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 space-y-2">
+      <section data-tour="activity-moves" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-2 shadow-sm">
         <p className="text-xs font-black text-slate-400 uppercase tracking-widest">
           Mis movimientos de stock ({moves.length})
         </p>
@@ -244,7 +247,7 @@ export function MyActivityView({ profile }: { profile: Profile | null }) {
             ))}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

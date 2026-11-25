@@ -834,7 +834,7 @@ export function HistoryView({ profile }: { profile: Profile | null }) {
 
   return (
     <div className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto space-y-6" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5">
             Historial y Trazabilidad
@@ -842,7 +842,7 @@ export function HistoryView({ profile }: { profile: Profile | null }) {
               Usá los filtros para acotar por fecha, vendedor o pago. <strong>Exportar</strong> abre Excel, CSV, la versión para contador y el listado en PDF.
             </ContextualTooltip>
           </h1>
-          <p className="text-[#64748b] dark:text-slate-400 text-sm font-medium">Comprobantes internos y facturas ARCA • clic en una fila para ver el detalle</p>
+          <p className="text-[#64748b] dark:text-slate-400 text-sm font-medium mt-1">Comprobantes internos y facturas ARCA • clic en una fila para ver el detalle</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 md:gap-3">
           <div className="bg-white dark:bg-white/5 rounded-xl shadow-sm border border-[#e2e8f0] dark:border-white/10 p-1 flex text-sm font-medium overflow-x-auto no-scrollbar max-w-full">
@@ -863,7 +863,7 @@ export function HistoryView({ profile }: { profile: Profile | null }) {
               aria-expanded={exportOpen}
               aria-haspopup="menu"
               title="Exportar el filtro actual"
-              className="flex items-center gap-1.5 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-bold shadow-card transition card-hover cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-900 text-white rounded-xl text-sm font-bold shadow-card transition card-hover cursor-pointer"
             >
               <Download size={16} weight="bold" />
               Exportar
@@ -876,65 +876,25 @@ export function HistoryView({ profile }: { profile: Profile | null }) {
                   role="menu"
                   className="absolute right-0 top-full mt-2 z-50 w-72 max-w-[calc(100vw-1.5rem)] origin-top-right bg-white dark:bg-[#1F1F1F] rounded-2xl shadow-xl border border-slate-200 dark:border-[#333333] p-2 space-y-1"
                 >
-                  <button
-                    role="menuitem"
-                    onClick={handleExportExcel}
-                    title="Detalle completo en Excel, con resumen, anuladas en rojo y gráfico"
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 transition cursor-pointer text-left"
-                  >
+                  <button role="menuitem" onClick={handleExportExcel} title="Detalle completo en Excel, con resumen, anuladas en rojo y gráfico" className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 transition cursor-pointer text-left">
                     <FileXls size={16} className="text-emerald-600 shrink-0" />
-                    <span>
-                      <span className="block text-xs font-bold text-slate-800 dark:text-white">Excel (.xlsx)</span>
-                      <span className="block text-[10px] text-slate-500 dark:text-slate-400">Detalle + resumen + gráfico</span>
-                    </span>
+                    <span><span className="block text-xs font-bold text-slate-800 dark:text-white">Excel (.xlsx)</span><span className="block text-[10px] text-slate-500 dark:text-slate-400">Detalle + resumen + gráfico</span></span>
                   </button>
-                  <button
-                    role="menuitem"
-                    onClick={handleExportCsv}
-                    title="Detalle plano en CSV, compatibles con Excel y Google Sheets"
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 transition cursor-pointer text-left"
-                  >
+                  <button role="menuitem" onClick={handleExportCsv} title="Detalle plano en CSV, compatibles con Excel y Google Sheets" className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 transition cursor-pointer text-left">
                     <FileCsv size={16} className="text-teal-600 shrink-0" />
-                    <span>
-                      <span className="block text-xs font-bold text-slate-800 dark:text-white">CSV</span>
-                      <span className="block text-[10px] text-slate-500 dark:text-slate-400">Para Excel o Sheets</span>
-                    </span>
+                    <span><span className="block text-xs font-bold text-slate-800 dark:text-white">CSV</span><span className="block text-[10px] text-slate-500 dark:text-slate-400">Para Excel o Sheets</span></span>
                   </button>
-                  <button
-                    role="menuitem"
-                    onClick={handleExportContador}
-                    title="Versión para contador: sin ganancia, con resumen y columnas fiscales"
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 transition cursor-pointer text-left"
-                  >
+                  <button role="menuitem" onClick={handleExportContador} title="Versión para contador: sin ganancia, con resumen y columnas fiscales" className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 transition cursor-pointer text-left">
                     <FileText size={16} className="text-blue-600 shrink-0" />
-                    <span>
-                      <span className="block text-xs font-bold text-slate-800 dark:text-white">Para contador (Excel)</span>
-                      <span className="block text-[10px] text-slate-500 dark:text-slate-400">Fiscal, sin ganancia</span>
-                    </span>
+                    <span><span className="block text-xs font-bold text-slate-800 dark:text-white">Para contador (Excel)</span><span className="block text-[10px] text-slate-500 dark:text-slate-400">Fiscal, sin ganancia</span></span>
                   </button>
-                  <button
-                    role="menuitem"
-                    onClick={handleExportPdf}
-                    title="Listado de ventas en PDF para archivar o enviar"
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 transition cursor-pointer text-left"
-                  >
+                  <button role="menuitem" onClick={handleExportPdf} title="Listado de ventas en PDF para archivar o enviar" className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 transition cursor-pointer text-left">
                     <FilePdf size={16} className="text-red-600 shrink-0" />
-                    <span>
-                      <span className="block text-xs font-bold text-slate-800 dark:text-white">Listado (PDF)</span>
-                      <span className="block text-[10px] text-slate-500 dark:text-slate-400">Descarga directa</span>
-                    </span>
+                    <span><span className="block text-xs font-bold text-slate-800 dark:text-white">Listado (PDF)</span><span className="block text-[10px] text-slate-500 dark:text-slate-400">Descarga directa</span></span>
                   </button>
-                  <button
-                    role="menuitem"
-                    onClick={handlePrintPdf}
-                    title="Abrir el listado y mandarlo a la impresora"
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 transition cursor-pointer text-left"
-                  >
+                  <button role="menuitem" onClick={handlePrintPdf} title="Abrir el listado y mandarlo a la impresora" className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-white/5 transition cursor-pointer text-left">
                     <Printer size={16} className="text-slate-500 shrink-0" />
-                    <span>
-                      <span className="block text-xs font-bold text-slate-800 dark:text-white">Imprimir</span>
-                      <span className="block text-[10px] text-slate-500 dark:text-slate-400">Abre el diálogo del navegador</span>
-                    </span>
+                    <span><span className="block text-xs font-bold text-slate-800 dark:text-white">Imprimir</span><span className="block text-[10px] text-slate-500 dark:text-slate-400">Abre el diálogo del navegador</span></span>
                   </button>
                 </div>
               </>
@@ -947,7 +907,7 @@ export function HistoryView({ profile }: { profile: Profile | null }) {
             <ArrowsClockwise size={16} weight="bold" /> Actualizar
           </button>
         </div>
-      </div>
+      </header>
 
       {/* Rango de fechas personalizado */}
       {dateRange === 'custom' && (
@@ -990,27 +950,29 @@ export function HistoryView({ profile }: { profile: Profile | null }) {
         </div>
       )}
 
-      {/* KPIs del filtro */}
-      <div data-tour="history-kpis" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="glass-card rounded-2xl p-4">
-          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Ventas (filtro)</p>
-          <p className="text-2xl font-extrabold text-slate-900 dark:text-white tnum">{summary.count}</p>
+      <section data-tour="history-kpis" className="rounded-2xl border border-slate-200/80 bg-white p-3 sm:p-4 shadow-sm dark:border-[#333333] dark:bg-[#1F1F1F]">
+        <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Resumen</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-[#333333] p-4">
+            <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Ventas (filtro)</p>
+            <p className="text-2xl font-extrabold text-slate-900 dark:text-white tnum">{summary.count}</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-[#333333] p-4">
+            <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Facturación</p>
+            <p className="text-2xl font-extrabold text-slate-900 dark:text-white tnum">${summary.revenue.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-[#333333] p-4">
+            <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Ganancia</p>
+            <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tnum">${summary.profit.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+          </div>
         </div>
-        <div className="glass-card rounded-2xl p-4">
-          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Facturación</p>
-          <p className="text-2xl font-extrabold text-slate-900 dark:text-white tnum">${summary.revenue.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-        </div>
-        <div className="glass-card rounded-2xl p-4">
-          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Ganancia</p>
-          <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tnum">${summary.profit.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-        </div>
-      </div>
+      </section>
 
-      {/* Filtros */}
-      <div data-tour="history-filters" className="glass-card rounded-2xl p-4 space-y-3">
+      <section data-tour="history-filters" className="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Filtros</p>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-500 uppercase tracking-widest">
-            <Funnel size={15} weight="bold" /> Filtros
+            <Funnel size={15} weight="bold" /> Búsqueda y criterios
             {(search || sellerFilter !== 'all' || paymentFilter !== 'all' || typeFilter !== 'all' || dispatchFilter !== 'all' || statusFilter !== 'all') && (
               <span className="bg-slate-900 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">
                 {[search, sellerFilter, paymentFilter, typeFilter, dispatchFilter, statusFilter].filter((v) => v && v !== 'all').length} activos
@@ -1060,10 +1022,12 @@ export function HistoryView({ profile }: { profile: Profile | null }) {
             <RoundedSelect value={statusFilter} onChange={setStatusFilter} options={[{ value: 'all', label: 'Todas' }, { value: 'completed', label: 'Completadas' }, { value: 'cancelled', label: 'Anuladas' }]} />
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Tabla */}
-      <div data-tour="history-table" id="history-table" className="glass-card rounded-2xl overflow-hidden">
+      <section data-tour="history-table" id="history-table" className="glass-card rounded-2xl overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-100 dark:border-white/5">
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Listado</p>
+        </div>
         <div className="px-4 py-2.5 bg-slate-50 dark:bg-white/5 border-b border-slate-100 dark:border-white/5 text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center justify-between">
           <span className="tnum">{loading ? 'Buscando...' : `${totalCount} resultado${totalCount === 1 ? '' : 's'}`}</span>
           {!loading && totalCount > 0 && <span className="hidden sm:inline">Clic en una fila para expandir ⤵</span>}
@@ -1376,7 +1340,7 @@ export function HistoryView({ profile }: { profile: Profile | null }) {
             </div>
           </>
         )}
-      </div>
+      </section>
     </div>
   );
 }
