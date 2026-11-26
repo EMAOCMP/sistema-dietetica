@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, Suspense, lazy } from 'react';
 import { supabase } from './lib/supabase';
 import type { Profile } from './types';
 import { Login } from './components/layout/Login';
+import { NewPassword } from './components/layout/NewPassword';
 import { Navbar } from './components/layout/Navbar';
 import { DashboardView } from './components/views/DashboardView';
 import { POSView } from './components/views/POSView';
@@ -80,6 +81,7 @@ export function App() {
   const [session, setSession] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loadingSession, setLoadingSession] = useState(true);
+  const [isRecovery, setIsRecovery] = useState(false);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -120,12 +122,14 @@ export function App() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setIsRecovery(true);
       setSession(session);
       if (session) {
         fetchProfile(session.user);
       } else {
         setProfile(null);
+        setIsRecovery(false);
         setLoadingSession(false);
       }
     });
@@ -278,6 +282,10 @@ export function App() {
         <p className="text-lg font-medium animate-pulse">Cargando Dietética Vishal...</p>
       </div>
     );
+  }
+
+  if (isRecovery) {
+    return <NewPassword onDone={() => setIsRecovery(false)} />;
   }
 
   if (!session) {

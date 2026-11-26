@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Lock, Key } from 'lucide-react';
 
-export function NewPassword() {
+export function NewPassword({ onDone }: { onDone?: () => void }) {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
@@ -42,8 +42,8 @@ export function NewPassword() {
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight mb-2">¡Contraseña actualizada!</h1>
           <p className="text-slate-500 text-sm mb-6">Ya podés volver a usar la aplicación con tu nueva contraseña.</p>
           <button
-            onClick={() => window.location.reload()}
-            className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/30 transition"
+            onClick={() => (onDone ? onDone() : window.location.reload())}
+            className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/30 transition cursor-pointer"
           >
             Continuar
           </button>
