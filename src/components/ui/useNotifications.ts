@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { getPendingCount } from '../../lib/offlineDB';
 
 export interface AppNotification {
   id: string;
@@ -66,7 +67,6 @@ export function useNotifications() {
 
       // 3. Cola offline pendiente
       try {
-        const { getPendingCount } = await import('../../lib/offlineDB');
         const pending = await getPendingCount();
         if (pending > 0) {
           notifs.push({

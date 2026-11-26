@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { Product, Supplier, Profile } from '../../types';
+import { enqueueProductCreate, enqueueProductUpdate, enqueueStockAdjustment } from '../../lib/offlineDB';
 import { Plus, Search, Edit2, Trash2, Barcode, X, Camera, History, Copy, Download, Percent, PackagePlus, PackageMinus, Tag, Upload, Truck, Clock, ImagePlus, ClipboardCheck, ListOrdered, RotateCcw, QrCode, MessageCircle, Bookmark, BarChart3, AlertTriangle } from 'lucide-react';
 import { ScannerModal } from '../../features/scanner/components/ScannerModal';
 import { useScanner } from '../../features/scanner/hooks/useScanner';
@@ -463,7 +464,6 @@ export function ProductsView({ showToast, profile }: { showToast?: (msg: string,
 
   const handleReactivate = async (product: Product) => {
     if (!navigator.onLine) {
-      const { enqueueProductUpdate } = await import('../../lib/offlineDB');
       await enqueueProductUpdate({ id: product.id, is_active: true }, profile?.id || null);
       setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, is_active: true } : p)));
       notify('Sin conexión: reactivación encolada, se sincronizará sola.', 'success');
@@ -629,7 +629,6 @@ export function ProductsView({ showToast, profile }: { showToast?: (msg: string,
 
       // Sin conexión: encolar para sincronizar después
       if (!navigator.onLine) {
-        const { enqueueProductCreate, enqueueProductUpdate } = await import('../../lib/offlineDB');
         if (editingProduct) {
           // El stock viaja aparte para que el replay lo aplique con adjust_stock.
           await enqueueProductUpdate({ id: editingProduct.id, ...productData, stock_quantity: stockInput }, profile?.id || null);
@@ -711,7 +710,6 @@ export function ProductsView({ showToast, profile }: { showToast?: (msg: string,
     }
 
     if (!navigator.onLine) {
-      const { enqueueProductUpdate } = await import('../../lib/offlineDB');
       await enqueueProductUpdate({ id: product.id, is_active: false }, profile?.id || null);
       setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, is_active: false } : p)));
       notify('Sin conexión: baja encolada, se sincronizará sola.', 'success');
@@ -963,7 +961,6 @@ export function ProductsView({ showToast, profile }: { showToast?: (msg: string,
           notify('El stock no puede quedar negativo.', 'warning');
           return;
         }
-        const { enqueueStockAdjustment } = await import('../../lib/offlineDB');
         await enqueueStockAdjustment({
           product_id: adjustProduct.id,
           quantity_change: signed,
@@ -1737,7 +1734,7 @@ export function ProductsView({ showToast, profile }: { showToast?: (msg: string,
         {selectedIds.size > 0 && (
           <div className="flex items-center gap-1.5 ml-1">
             <span className="text-xs font-bold text-slate-500">{selectedIds.size} sel.</span>
-            <button onClick={async () => { if(!(await askConfirm(`¿Dar de baja ${selectedIds.size} productos?`))) return; const ids = Array.from(selectedIds); if (!navigator.onLine) { const { enqueueProductUpdate } = await import('../../lib/offlineDB'); for (const id of ids) await enqueueProductUpdate({ id, is_active: false }, profile?.id || null); setProducts((prev) => prev.map((p) => (ids.includes(p.id) ? { ...p, is_active: false } : p))); notify('Sin conexión: bajas encoladas.'); } else { ids.forEach(id=> supabase.from('products').update({is_active:false}).eq('id',id).then(()=> fetchProducts())); } setSelectedIds(new Set()); }} className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold cursor-pointer">Dar de baja</button>
+            <button onClick={async () => { if(!(await askConfirm(`¿Dar de baja ${selectedIds.size} productos?`))) return; const ids = Array.from(selectedIds); if (!navigator.onLine) { for (const id of ids) await enqueueProductUpdate({ id, is_active: false }, profile?.id || null); setProducts((prev) => prev.map((p) => (ids.includes(p.id) ? { ...p, is_active: false } : p))); notify('Sin conexión: bajas encoladas.'); } else { ids.forEach(id=> supabase.from('products').update({is_active:false}).eq('id',id).then(()=> fetchProducts())); } setSelectedIds(new Set()); }} className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold cursor-pointer">Dar de baja</button>
             <button onClick={() => { const list = filteredProducts.filter(p=> selectedIds.has(p.id)); const csvRows = list.map(p=> [p.name, p.barcode||'', p.category||'', p.stock_quantity, p.wholesale_price, p.retail_price]); downloadCsv(stampName('seleccion'), ['Nombre','Código','Categoría','Stock','Mayorista','Minorista'], csvRows); }} className="px-3 py-1.5 bg-white dark:bg-[#1F1F1F] border border-slate-200 dark:border-[#333333] text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold cursor-pointer">Exportar</button>
             <button onClick={()=> setSelectedIds(new Set())} className="px-2 py-1 text-slate-400 hover:text-slate-700 text-xs font-bold cursor-pointer">✕</button>
           </div>

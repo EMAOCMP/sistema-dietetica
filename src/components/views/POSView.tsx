@@ -17,7 +17,7 @@ import { buildTicketText as buildSharedTicketText, type TicketData, type TicketI
 import { ticketPdfFile, downloadTicketPdf } from '../../lib/ticketPdf';
 import { shareFile } from '../../lib/share';
 import { ScaleModal } from '../ui/ScaleModal';
-import { enqueueSale } from '../../lib/offlineDB';
+import { enqueueSale, getCachedCustomers, cacheCustomers, cacheProducts, getCachedProducts } from '../../lib/offlineDB';
 import { matchLocalProduct } from '../../lib/productLookup';
 import * as cartSvc from '../../lib/cartService';
 import { buildSalePayload, executeSale, newOpKey } from '../../lib/salesService';
@@ -518,7 +518,6 @@ export function POSView({ profile, showToast }: POSViewProps) {
     fetchProducts();
     (async () => {
       try {
-        const { getCachedCustomers, cacheCustomers } = await import('../../lib/offlineDB');
         if (!navigator.onLine) {
           setCustomers(await getCachedCustomers());
         } else {
@@ -606,14 +605,12 @@ export function POSView({ profile, showToast }: POSViewProps) {
       setProducts(list);
       // Cachear productos exitosos
       if (list.length > 0) {
-        const { cacheProducts } = await import('../../lib/offlineDB');
         await cacheProducts(list);
       }
     } catch (err) {
       console.warn('Fetch products failed, loading from cache:', err);
       // Fallback a caché offline
       try {
-        const { getCachedProducts } = await import('../../lib/offlineDB');
         const cached = await getCachedProducts();
         if (cached.length > 0) {
           setProducts(cached.filter(p => p.is_active).sort((a, b) => a.name.localeCompare(b.name)));

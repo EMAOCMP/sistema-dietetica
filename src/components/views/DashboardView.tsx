@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { Product, Supplier, Profile } from '../../types';
+import { cacheProducts } from '../../lib/offlineDB';
 import { DollarSign, ShoppingBag, AlertTriangle, TrendingUp, PackageCheck, X, FileText, Award, Receipt, Calendar, Printer, Trash2, Download, Search, Check, Maximize2, Sparkles } from 'lucide-react';
 import { CurrencyDollar, ChartLineUp, Warning, TrendUp, ShoppingBag as ShoppingBagPh, ShoppingCart as ShoppingCartPh, WhatsappLogo } from '@phosphor-icons/react';
 import { DatePicker } from '../ui/DatePicker';
@@ -332,7 +333,6 @@ export function DashboardView({ setActiveTab, profile, showToast }: DashboardVie
         setAllProducts(prodList);
         // Cachear productos para uso offline
         try {
-          const { cacheProducts } = await import('../../lib/offlineDB');
           await cacheProducts(prodList);
         } catch (e) {
           console.warn('Cache products failed:', e);
@@ -1438,7 +1438,7 @@ export function DashboardView({ setActiveTab, profile, showToast }: DashboardVie
           { done: stats.totalProducts > 0, tab: 'products', title: 'Cargar tu primer producto', sub: stats.totalProducts > 0 ? `${stats.totalProducts} productos cargados` : 'Agregá tu catálogo y stock', action: () => setActiveTab('products'), actionLabel: 'Ir a Productos' },
           { done: stats.salesCount > 0, tab: 'pos', title: 'Registrar tu primera venta', sub: stats.salesCount > 0 ? `${stats.salesCount} ventas realizadas` : 'Operá desde Ventas', action: () => setActiveTab('pos'), actionLabel: 'Ir a Ventas' },
           { done: dailyGoal > 0, tab: null, title: 'Definir la meta de ventas diaria', sub: dailyGoal > 0 ? `Meta: $${dailyGoal.toLocaleString('es-AR')}` : 'Fijá un objetivo para tu equipo', action: () => { setEditingGoal(true); setGoalInput(''); }, actionLabel: 'Definir meta' },
-          { done: visitedHistory, tab: 'history', title: 'Revisar pedidos e historial', sub: visitedHistory ? 'Historial revisado ✓' : 'Controlá trazabilidad y reportes', action: () => setActiveTab('history'), actionLabel: 'Ir ahora' },
+          { done: visitedHistory, tab: 'history', title: 'Revisar historial y trazabilidad', sub: visitedHistory ? 'Historial revisado ✓' : 'Controlá comprobantes, filtros y exportaciones', action: () => setActiveTab('history'), actionLabel: 'Ir ahora' },
           { done: visitedCashClose, tab: 'cashclose', title: 'Hacer tu primer cierre de caja', sub: visitedCashClose ? 'Cierre revisado ✓' : 'Compará lo esperado con el cajón', action: () => setActiveTab('cashclose'), actionLabel: 'Cerrar caja' },
           { done: visitedReports, tab: 'reports', title: 'Mirar el reporte de ganancias', sub: visitedReports ? 'Reportes revisados ✓' : 'Ventas, gastos y ganancia neta', action: () => setActiveTab('reports'), actionLabel: 'Ver reportes' },
         ].filter((s) => !s.tab || canAccessTab(profile?.role, s.tab));
