@@ -28,3 +28,9 @@ dist-ssr
 .agents/
 presentacion/
 skills-lock.json
+
+# Playwright (artefactos generados)
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
