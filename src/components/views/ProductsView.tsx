@@ -1351,6 +1351,28 @@ export function ProductsView({ showToast, profile }: { showToast?: (msg: string,
     }
   };
 
+  // Guardar un campo de texto del proveedor (nombre o teléfono).
+  const saveSupplierField = async (supplier: Supplier, field: 'name' | 'phone', value: string) => {
+    const cleaned = value.trim();
+    const current = (supplier[field] ?? '').trim();
+    if (cleaned === current) return;
+    if (field === 'name' && !cleaned) {
+      notify('El nombre no puede quedar vacío.', 'warning');
+      fetchSuppliers();
+      return;
+    }
+    try {
+      const payload: Record<string, string | null> = { [field]: cleaned || null };
+      const { error } = await supabase.from('suppliers').update(payload).eq('id', supplier.id);
+      if (error) throw error;
+      notify(`${field === 'name' ? 'Nombre' : 'Teléfono'} de ${supplier.name} actualizado.`, 'success');
+      fetchSuppliers();
+    } catch (err: any) {
+      notify('Error al guardar: ' + (err?.message || err), 'error');
+      fetchSuppliers();
+    }
+  };
+
   const handleAddSupplier = async () => {
     if (!newSupplierName.trim()) {
       notify('Ingresá el nombre del proveedor.', 'warning');
@@ -2633,12 +2655,40 @@ export function ProductsView({ showToast, profile }: { showToast?: (msg: string,
                 suppliers.map((s) => {
                   const count = activeProducts.filter((p) => p.supplier_id === s.id).length;
                   return (
-                    <div key={s.id} className="p-3 bg-slate-50 rounded-2xl border border-slate-100 flex justify-between items-center gap-2">
-                      <div className="min-w-0">
-                        <p className="font-bold text-slate-900 text-sm truncate">{s.name}</p>
-                        <p className="text-[11px] text-slate-500 font-medium tnum">{s.phone || 'Sin teléfono'} • {count} productos</p>
+                    <div key={s.id} className="p-3 bg-slate-50 rounded-2xl border border-slate-100 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          defaultValue={s.name}
+                          onBlur={(e) => void saveSupplierField(s, 'name', e.target.value)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                          className="flex-1 min-w-0 px-2 py-1 border border-slate-200 rounded-lg text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-500 bg-white dark:bg-[#1F1F1F] dark:text-white"
+                          title="Nombre del proveedor"
+                        />
+                        <button
+                          onClick={async () => {
+                            if (!(await askConfirm(`¿Dar de baja a "${s.name}"?`))) return;
+                            const { error } = await supabase.from('suppliers').update({ is_active: false }).eq('id', s.id);
+                            if (error) notify('Error: ' + error.message, 'error');
+                            else fetchSuppliers();
+                          }}
+                          className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition cursor-pointer"
+                          title="Dar de baja"
+                        >
+                          <Trash2 size={16} />
+                        </button>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          defaultValue={s.phone || ''}
+                          placeholder="Teléfono (ej: 5491123456789)"
+                          onBlur={(e) => void saveSupplierField(s, 'phone', e.target.value)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                          className="flex-1 min-w-0 px-2 py-1 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:border-emerald-500 bg-white dark:bg-[#1F1F1F] dark:text-white"
+                          title="Teléfono / WhatsApp del proveedor"
+                        />
+                        <span className="text-[10px] text-slate-400 font-medium whitespace-nowrap">{count} prod.</span>
                         <label htmlFor={`lead-${s.id}`} className="text-[10px] font-bold uppercase text-slate-500">Días</label>
                         <input
                           id={`lead-${s.id}`}
@@ -2656,17 +2706,6 @@ export function ProductsView({ showToast, profile }: { showToast?: (msg: string,
                           title="Días de entrega"
                           className="w-14 px-2 py-1.5 border-2 border-slate-200 rounded-xl text-sm font-bold text-center text-slate-900 focus:outline-none focus:border-emerald-500"
                         />
-                        <button
-                          onClick={async () => {
-                            if (!(await askConfirm(`¿Dar de baja a "${s.name}"?`))) return;
-                            const { error } = await supabase.from('suppliers').update({ is_active: false }).eq('id', s.id);
-                            if (error) notify('Error: ' + error.message, 'error');
-                            else fetchSuppliers();
-                          }}
-                          className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition cursor-pointer"
-                        >
-                          <Trash2 size={16} />
-                        </button>
                       </div>
                     </div>
                   );

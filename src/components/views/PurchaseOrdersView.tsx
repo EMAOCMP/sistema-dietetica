@@ -5,6 +5,7 @@ import { WhatsappLogo, Package, X, PencilSimple, MagnifyingGlass, Plus, Trash } 
 import { Loader2 } from 'lucide-react';
 import { RoundedSelect } from '../ui/RoundedSelect';
 import { buildPurchaseOrderText } from '../../lib/purchaseOrderText';
+import { isMobileDevice, isValidPhone, normalizeArgPhone, openExternalUrl, openWhatsAppChat } from '../../lib/whatsapp';
 import {
   buildUpdatePayload,
   costVariance,
@@ -121,6 +122,8 @@ export function PurchaseOrdersView({ profile, showToast, setActiveTab }: Props) 
   const [selected, setSelected] = useState<Record<string, RowSel>>({});
   const [generating, setGenerating] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [lastOrderText, setLastOrderText] = useState<string | null>(null);
+  const [copiedOrder, setCopiedOrder] = useState(false);
   const [replSearch, setReplSearch] = useState('');
   const [replSort, setReplSort] = useState<'urgency' | 'cost' | 'name'>(() => (prefs.sort === 'cost' || prefs.sort === 'name' ? prefs.sort : 'urgency'));
   const [replFilter, setReplFilter] = useState<'all' | 'critical' | 'reorder' | 'empty'>(() => (prefs.filter && ['all', 'critical', 'reorder', 'empty'].includes(prefs.filter) ? prefs.filter : 'all'));
@@ -456,10 +459,30 @@ export function PurchaseOrdersView({ profile, showToast, setActiveTab }: Props) 
       const { error } = await supabase.rpc('send_purchase_order', { p_order_id: order.id });
       if (error) throw error;
       const sup = suppliers.find((s) => s.id === order.supplier_id);
-      const phone = sup?.phone?.replace(/\D/g, '') || '';
-      const msg = encodeURIComponent(await buildOrderMessage(order));
-      window.open(phone ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/?text=${msg}`, '_blank');
-      notify('Orden enviada.', 'success');
+      const phone = normalizeArgPhone(sup?.phone || '');
+      const text = await buildOrderMessage(order);
+      setLastOrderText(text);
+      setCopiedOrder(false);
+
+      if (!phone || !isValidPhone(phone)) {
+        // El proveedor no tiene WhatsApp (o teléfono inválido): se abre
+        // WhatsApp Web sin destinatario para que se pueda pegar el texto.
+        const fallbackUrl = `https://web.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+        if (!openExternalUrl(fallbackUrl)) {
+          notify('No se pudo abrir WhatsApp. Permití las ventanas emergentes o copiá el texto manualmente.', 'error');
+        } else {
+          notify('Orden marcada como enviada. El proveedor no tiene WhatsApp: se abrió WhatsApp Web para pegar el texto.', 'warning');
+        }
+        fetchOrders();
+        return;
+      }
+
+      const opened = openWhatsAppChat(phone, text, isMobileDevice() ? 'auto' : 'web');
+      if (!opened) {
+        notify('No se pudo abrir WhatsApp. Permití las ventanas emergentes o copiá el texto manualmente.', 'error');
+      } else {
+        notify('Orden enviada.', 'success');
+      }
       fetchOrders();
     } catch (e: any) {
       notify('Error enviando: ' + (e?.message || e), 'error');
@@ -845,9 +868,27 @@ const DemandBar = ({ stock, rop, target }: { stock: number; rop: number; target:
                     {canManage && !editing && (order.status === 'draft' || order.status === 'sent') && (
                       <>
                         {order.status === 'draft' && (
-                          <button onClick={() => handleSend(order)} className="px-3 py-1.5 text-xs font-bold rounded-lg bg-sky-600 hover:bg-sky-700 text-white cursor-pointer flex items-center gap-1">
-                            <WhatsappLogo size={12} weight="fill" /> Enviar
-                          </button>
+                          <>
+                            <button onClick={() => handleSend(order)} className="px-3 py-1.5 text-xs font-bold rounded-lg bg-sky-600 hover:bg-sky-700 text-white cursor-pointer flex items-center gap-1">
+                              <WhatsappLogo size={12} weight="fill" /> Enviar
+                            </button>
+                            {lastOrderText && (
+                              <button
+                                onClick={async () => {
+                                  try {
+                                    await navigator.clipboard.writeText(lastOrderText);
+                                    setCopiedOrder(true);
+                                    notify('Texto copiado. Pegalo donde quieras.', 'success');
+                                  } catch {
+                                    notify('No se pudo copiar. Seleccioná el texto manualmente.', 'error');
+                                  }
+                                }}
+                                className="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:text-white cursor-pointer flex items-center gap-1"
+                              >
+                                {copiedOrder ? '¡Copiado!' : 'Copiar texto'}
+                              </button>
+                            )}
+                          </>
                         )}
                         {order.status === 'sent' && (
                           <button onClick={() => handleReceive(order)} className="px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer flex items-center gap-1">
