@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { Product, CartItem, Profile } from '../../types';
-import { Search, ShoppingCart, Trash2, Plus, Minus, Check, Camera, Scale, Pause, X, Clock, AlertTriangle, Receipt, Printer, ArrowRight, Loader2, CreditCard } from 'lucide-react';
+import { Search, ShoppingCart, Trash2, Plus, Minus, Check, Camera, Scale, Pause, X, Clock, AlertTriangle, Receipt, Printer, ArrowRight, Loader2, CreditCard, ScanText } from 'lucide-react';
 import { CheckCircle, WhatsappLogo, Printer as PrinterPh, Copy as CopyPh, X as XPh, FilePdf as FilePdfPh, Desktop as DesktopPh, SignIn as SignInPh } from '@phosphor-icons/react';
 import { RoundedSelect } from '../ui/RoundedSelect';
 import { IVA_COND_LABELS, netoFromTotal, ivaFromTotal, round2 } from '../../lib/tax';
@@ -17,6 +17,7 @@ import { buildTicketText as buildSharedTicketText, type TicketData, type TicketI
 import { ticketPdfFile, downloadTicketPdf } from '../../lib/ticketPdf';
 import { shareFile } from '../../lib/share';
 import { ScaleModal } from '../ui/ScaleModal';
+import { TransferReceiptModal } from '../ui/TransferReceiptModal';
 import { enqueueSale, getCachedCustomers, cacheCustomers, cacheProducts, getCachedProducts } from '../../lib/offlineDB';
 import { matchLocalProduct } from '../../lib/productLookup';
 import * as cartSvc from '../../lib/cartService';
@@ -76,6 +77,7 @@ export function POSView({ profile, showToast }: POSViewProps) {
   const [transferAccountOptions, setTransferAccountOptions] = useState<string[]>([]);
   const [transferAccountOther, setTransferAccountOther] = useState('');
   const [transferRef, setTransferRef] = useState('');
+  const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   // Detalle tarjeta
   const [cardType, setCardType] = useState<'debit' | 'credit'>('debit');
   const [cardBrand, setCardBrand] = useState('');
@@ -1655,15 +1657,28 @@ export function POSView({ profile, showToast }: POSViewProps) {
                   </div>
                 )}
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-700 uppercase tracking-wide mb-1">N° comprobante / referencia</label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label htmlFor="transfer-ref" className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide">N° comprobante / referencia</label>
+                    <button
+                      type="button"
+                      onClick={() => setReceiptModalOpen(true)}
+                      className="flex items-center gap-1 px-2 py-1 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-[10px] font-bold cursor-pointer transition"
+                      title="Pegar el texto del comprobante y completar los datos"
+                    >
+                      <ScanText size={12} /> Pegar comprobante
+                    </button>
+                  </div>
                   <input
+                    id="transfer-ref"
                     type="text"
-                    inputMode="numeric"
                     value={transferRef}
-                    onChange={(e) => setTransferRef(e.target.value.replace(/\D/g, '').slice(0, 20))}
-                    placeholder="Ej: 0123456789"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-sky-500 text-slate-900 tnum"
+                    onChange={(e) => setTransferRef(e.target.value.replace(/[^0-9a-zA-Z-]/g, '').slice(0, 40))}
+                    placeholder="Ej: f36819de-b4eb-11a6-9dd2-58b32daaf3cd"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-[#333333] rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-sky-500 text-slate-900 dark:text-white bg-white dark:bg-[#232323] tnum"
                   />
+                  <p className="text-[9px] text-slate-500 dark:text-slate-400 mt-1">
+                    Poné el <strong>Id. op.</strong> del comprobante de la transferencia (el código largo que da el banco/billetera).
+                  </p>
                 </div>
               </div>
             )}
@@ -2400,6 +2415,27 @@ export function POSView({ profile, showToast }: POSViewProps) {
             <button onClick={() => setShowShortcuts(false)} className="w-full mt-4 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold cursor-pointer">Cerrar</button>
           </div>
         </div>
+      )}
+
+      {receiptModalOpen && (
+        <TransferReceiptModal
+          saleTotal={totalAmount}
+          onClose={() => setReceiptModalOpen(false)}
+          onApply={({ reference, bank }) => {
+            setTransferRef(reference);
+            if (bank) {
+              const canonical = BANKS_AR.find((b) => b.toLowerCase() === bank.toLowerCase());
+              if (canonical && canonical !== 'Otro') {
+                setTransferBank(canonical);
+                setTransferBankOther('');
+              } else {
+                setTransferBank('Otro');
+                setTransferBankOther(bank);
+              }
+            }
+            notify('Datos del comprobante cargados.', 'success');
+          }}
+        />
       )}
     </div>
   );

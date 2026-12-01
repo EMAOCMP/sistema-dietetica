@@ -49,6 +49,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // El lector de comprobantes (PDF/OCR) se carga solo al usarlo: no lo
+        // precargamos en la instalación de la PWA. Se cachea en runtime.
+        globIgnores: ['**/pdfjs-*.js', '**/ocr-*.js'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.origin === 'https://frhnuxgxdtfxpifadkgl.supabase.co',
@@ -63,11 +66,38 @@ export default defineConfig({
             urlPattern: ({ url }) => url.pathname.startsWith('/api/'),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'api-cache', expiration: { maxEntries: 50 } }
+          },
+          {
+            urlPattern: ({ url }) =>
+              url.pathname.startsWith('/assets/pdfjs-') ||
+              url.pathname.startsWith('/assets/ocr-') ||
+              url.pathname.includes('pdf.worker'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'receipt-reader',
+              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 }
+            }
+          },
+          {
+            urlPattern: ({ url }) =>
+              url.origin === 'https://tessdata.projectnaptha.com' || url.origin === 'https://cdn.jsdelivr.net',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'ocr-data',
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
           }
         ]
       }
     })
   ],
+  optimizeDeps: {
+    // pdfjs-dist pesa ~37 MB y ya viene como ESM: no hace falta prebundlearlo
+    // (prebundlearlo dispara el consumo de memoria de Vite). Se carga solo al
+    // usar el lector de comprobantes.
+    exclude: ['pdfjs-dist', 'pdfjs-dist/legacy/build/pdf.mjs'],
+  },
   server: {
     host: true,
     port: 3000,
@@ -88,6 +118,8 @@ export default defineConfig({
             if (id.includes('@supabase')) return 'supabase';
             if (id.includes('lucide-react') || id.includes('@phosphor-icons')) return 'icons';
             if (id.includes('html5-qrcode') || id.includes('bwip-js')) return 'charts';
+            if (id.includes('pdfjs-dist')) return 'pdfjs';
+            if (id.includes('tesseract.js')) return 'ocr';
             if (id.includes('date-fns') || id.includes('zod')) return 'utils';
             return undefined;
           }

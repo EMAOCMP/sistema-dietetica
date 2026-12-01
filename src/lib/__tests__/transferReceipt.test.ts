@@ -1,0 +1,105 @@
+import { describe, it, expect } from 'vitest';
+import { parseReceiptAmount, parseTransferReceipt } from '../transferReceipt';
+
+const naranjaXText = `
+ualó
+Comprobante de transferencia
+$11.500
+23/11/2026 - 21:25 hs
+Destinatario
+Cintia Lorena Molina
+Naranja X
+4530000800013540603060
+23-29205120-4
+Emisor
+Jorge Emanuel Ocampo
+3840200500000002222222
+23-39298120-9
+Motivo
+Varios
+Id. op.
+f36819de-b4eb-11a6-9dd2-58b32daaf3cd
+`;
+
+describe('parseReceiptAmount', () => {
+  it('interpreta el formato argentino', () => {
+    expect(parseReceiptAmount('11.500')).toBe(11500);
+    expect(parseReceiptAmount('1.234,56')).toBe(1234.56);
+    expect(parseReceiptAmount('15.000,50')).toBe(15000.5);
+    expect(parseReceiptAmount('9800')).toBe(9800);
+    expect(parseReceiptAmount('11,50')).toBe(11.5);
+  });
+});
+
+describe('parseTransferReceipt', () => {
+  it('extrae los datos del comprobante de Naranja X', () => {
+    const parsed = parseTransferReceipt(naranjaXText);
+    expect(parsed.reference).toBe('f36819de-b4eb-11a6-9dd2-58b32daaf3cd');
+    expect(parsed.amount).toBe(11500);
+    expect(parsed.date).toBe('23/11/2026 21:25');
+    expect(parsed.cbu).toBe('4530000800013540603060');
+    expect(parsed.cuit).toBe('23-29205120-4');
+    expect(parsed.bank).toBe('Naranja X');
+  });
+
+  it('detecta un N° de operación numérico con etiqueta', () => {
+    const parsed = parseTransferReceipt(`
+      Comprobante de transferencia
+      N° de operación: 1234567890123
+      Monto: $ 15.000,50
+      Fecha: 24/11/2026 10:30
+      Banco: Mercado Pago
+    `);
+    expect(parsed.reference).toBe('1234567890123');
+    expect(parsed.amount).toBe(15000.5);
+    expect(parsed.date).toBe('24/11/2026 10:30');
+    expect(parsed.bank).toBe('Mercado Pago');
+  });
+
+  it('acepta la etiqueta y el valor en líneas distintas', () => {
+    const parsed = parseTransferReceipt('N° comprobante\n001234567890\n$9.800');
+    expect(parsed.reference).toBe('001234567890');
+    expect(parsed.amount).toBe(9800);
+  });
+
+  it('no usa el CUIT ni el CBU como referencia', () => {
+    const parsed = parseTransferReceipt(`
+      CUIT/CUIL destino 23-29205120-4
+      CBU destino 4530000800013540603060
+      $11.500
+    `);
+    expect(parsed.reference).toBeNull();
+    expect(parsed.cbu).toBe('4530000800013540603060');
+    expect(parsed.cuit).toBe('23-29205120-4');
+  });
+
+  it('no confunde el título con una referencia', () => {
+    const parsed = parseTransferReceipt('Comprobante de transferencia\n$11.500');
+    expect(parsed.reference).toBeNull();
+  });
+
+  it('reconstruye el Id. op. si el OCR pierde los guiones', () => {
+    const parsed = parseTransferReceipt(`
+      Comprobante de transferencia
+      $11.500
+      Id. Op.
+      f36819de b4eb 11a6 9dd2 58b32daaf3cd
+    `);
+    expect(parsed.reference).toBe('f36819de-b4eb-11a6-9dd2-58b32daaf3cd');
+    expect(parsed.amount).toBe(11500);
+  });
+
+  it('detecta un CBU agrupado con espacios', () => {
+    const parsed = parseTransferReceipt('CBU destino: 4530 0008 0001 3540 6030 60');
+    expect(parsed.cbu).toBe('4530000800013540603060');
+  });
+
+  it('devuelve nulls cuando el texto no tiene datos', () => {
+    const parsed = parseTransferReceipt('Hola, te paso el comprobante');
+    expect(parsed.reference).toBeNull();
+    expect(parsed.amount).toBeNull();
+    expect(parsed.date).toBeNull();
+    expect(parsed.cbu).toBeNull();
+    expect(parsed.bank).toBeNull();
+  });
+});
