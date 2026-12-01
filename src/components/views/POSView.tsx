@@ -51,6 +51,10 @@ interface POSViewProps {
   showToast?: (msg: string, kind?: ToastKind) => void;
 }
 
+// Bancos/billeteras que se ofrecen por defecto. El catálogo real vive en
+// Supabase (tabla transfer_banks) y se mezcla con esta lista al iniciar.
+const DEFAULT_TRANSFER_BANKS = ['Galicia', 'Santander', 'Nación', 'Provincia', 'BBVA', 'Macro', 'ICBC', 'Patagonia', 'HSBC', 'Supervielle', 'Mercado Pago', 'Ualá', 'Brubank', 'Naranja X'];
+
 export function POSView({ profile, showToast }: POSViewProps) {
   const [products, setProducts] = useState<Product[]>([]);
   // WhatsApp del dueño del negocio: recibe copia de cada comprobante enviado.
@@ -314,7 +318,7 @@ export function POSView({ profile, showToast }: POSViewProps) {
     if (showToast) showToast('Espera cancelada. La venta pendiente quedó anulada.', 'info');
   };
 
-  const BANKS_AR = ['Galicia', 'Santander', 'Nación', 'Provincia', 'BBVA', 'Macro', 'ICBC', 'Patagonia', 'HSBC', 'Supervielle', 'Mercado Pago', 'Ualá', 'Brubank', 'Naranja X', 'Otro'];
+  const [bankOptions, setBankOptions] = useState<string[]>(DEFAULT_TRANSFER_BANKS);
   const [cardBrandOptions, setCardBrandOptions] = useState<string[]>(['Visa', 'Mastercard', 'American Express', 'Cabal', 'Naranja X', 'Ualá', 'Mercado Pago', 'Nativa', 'Otra']);
   const [cardBrandOther, setCardBrandOther] = useState('');
   const cardBrandEff = cardBrand === 'Otra' ? cardBrandOther.trim() : cardBrand;
@@ -358,6 +362,23 @@ export function POSView({ profile, showToast }: POSViewProps) {
         return [...prev.filter((a) => a !== 'Otro'), clean, 'Otro'];
       });
       notify(`Alias "${clean}" agregado al catálogo.`, 'success');
+    } catch { /* sin permiso o sin red: la venta igual se guarda */ }
+  };
+  // Auto-registra bancos nuevos en el catálogo (sin duplicar)
+  const registerTransferBank = async (name: string) => {
+    const clean = name.trim();
+    if (!clean || !navigator.onLine) return;
+    try {
+      const norm = normalizeBrandCode(clean);
+      if (!norm) return;
+      const { data: existing } = await supabase.from('transfer_banks').select('name').eq('is_active', true);
+      const known = (existing || []).some((b: any) => normalizeBrandCode(b.name) === norm);
+      if (!known) {
+        const { error } = await supabase.from('transfer_banks').upsert({ name: clean }, { onConflict: 'name' });
+        if (error) throw error;
+        notify(`Banco "${clean}" agregado al catálogo.`, 'success');
+      }
+      setBankOptions((prev) => (prev.some((b) => normalizeBrandCode(b) === norm) ? prev : [...prev, clean]));
     } catch { /* sin permiso o sin red: la venta igual se guarda */ }
   };
   const transferBankEff = transferBank === 'Otro' ? transferBankOther.trim() : transferBank;
@@ -539,6 +560,13 @@ export function POSView({ profile, showToast }: POSViewProps) {
         if (accounts && accounts.length > 0) {
           const aliases = accounts.map((a: any) => a.alias).filter(Boolean);
           setTransferAccountOptions([...aliases.filter((a: string) => a !== 'Otro'), 'Otro']);
+        }
+      } catch { /* fallback: lista local */ }
+      try {
+        const { data: banks } = await supabase.from('transfer_banks').select('name').eq('is_active', true).order('name');
+        if (banks && banks.length > 0) {
+          const names = banks.map((b: any) => b.name).filter(Boolean);
+          setBankOptions([...new Set([...DEFAULT_TRANSFER_BANKS, ...names])]);
         }
       } catch { /* fallback: lista local */ }
     })();
@@ -1608,7 +1636,20 @@ export function POSView({ profile, showToast }: POSViewProps) {
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block text-[10px] font-bold text-slate-700 uppercase tracking-wide mb-1">Banco origen</label>
-                    <RoundedSelect size="sm" value={transferBank} onChange={(v) => setTransferBank(v)} options={[{ value: '', label: 'Seleccionar...' }, ...BANKS_AR.map((b) => ({ value: b, label: b }))]} flip={false} />
+                    <RoundedSelect
+                      size="sm"
+                      value={transferBank}
+                      onChange={(v) => {
+                        setTransferBank(v);
+                        if (v !== 'Otro') setTransferBankOther('');
+                      }}
+                      options={[
+                        { value: '', label: 'Seleccionar...' },
+                        ...[...new Set([...bankOptions, ...(transferBank && transferBank !== 'Otro' && !bankOptions.includes(transferBank) ? [transferBank] : [])])].map((b) => ({ value: b, label: b })),
+                        { value: 'Otro', label: '➕ Agregar nuevo banco...' },
+                      ]}
+                      flip={false}
+                    />
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold text-slate-700 uppercase tracking-wide mb-1">Cuenta destino (alias)</label>
@@ -1651,9 +1692,12 @@ export function POSView({ profile, showToast }: POSViewProps) {
                       type="text"
                       value={transferBankOther}
                       onChange={(e) => setTransferBankOther(e.target.value)}
+                      onBlur={() => { if (transferBankOther.trim()) registerTransferBank(transferBankOther); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (transferBankOther.trim()) registerTransferBank(transferBankOther); } }}
                       placeholder="Nombre del banco"
                       className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500 text-slate-900"
                     />
+                    <p className="text-[9px] text-slate-500 mt-1">Se guarda en el catálogo al salir del campo (Enter).</p>
                   </div>
                 )}
                 <div>
@@ -2424,13 +2468,15 @@ export function POSView({ profile, showToast }: POSViewProps) {
           onApply={({ reference, bank }) => {
             setTransferRef(reference);
             if (bank) {
-              const canonical = BANKS_AR.find((b) => b.toLowerCase() === bank.toLowerCase());
-              if (canonical && canonical !== 'Otro') {
+              const norm = normalizeBrandCode(bank);
+              const canonical = bankOptions.find((b) => normalizeBrandCode(b) === norm);
+              if (canonical) {
                 setTransferBank(canonical);
                 setTransferBankOther('');
               } else {
                 setTransferBank('Otro');
                 setTransferBankOther(bank);
+                registerTransferBank(bank);
               }
             }
             notify('Datos del comprobante cargados.', 'success');
