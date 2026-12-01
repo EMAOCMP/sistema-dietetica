@@ -88,6 +88,7 @@ export function POSView({ profile, showToast }: POSViewProps) {
   const [transferCuit, setTransferCuit] = useState('');
   const [transferReceiptAt, setTransferReceiptAt] = useState('');
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
+
   // Detalle tarjeta
   const [cardType, setCardType] = useState<'debit' | 'credit'>('debit');
   const [cardBrand, setCardBrand] = useState('');
@@ -440,6 +441,14 @@ export function POSView({ profile, showToast }: POSViewProps) {
   const [customerName, setCustomerName] = useState('Cliente General');
   const [customerDoc, setCustomerDoc] = useState('');
   const [customerIvaCond, setCustomerIvaCond] = useState<'CF' | 'RI' | 'MONOTRIBUTO' | 'EXENTO'>('CF');
+  // Si el comprobante (OCR) trae CUIT y la venta es ARCA, autocompletamos
+  // el CUIT/DNI del cliente y la condición IVA en RI para no tipearlo a mano.
+  useEffect(() => {
+    if (saleType === 'afip' && transferCuit && !customerDoc) {
+      setCustomerDoc(transferCuit.replace(/\D/g, '').slice(0, 11));
+      setCustomerIvaCond('RI');
+    }
+  }, [saleType, transferCuit, customerDoc]);
   const [customerPhone, setCustomerPhone] = useState('');
   const [whatsappError, setWhatsappError] = useState('');
   const [copiedOk, setCopiedOk] = useState(false);
