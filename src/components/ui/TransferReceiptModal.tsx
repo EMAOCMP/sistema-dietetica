@@ -9,6 +9,7 @@ export interface TransferReceiptApply {
   reference: string;
   bank: string | null;
   cbu: string | null;
+  cuit: string | null;
   amount: number | null;
   date: string | null;
 }
@@ -151,6 +152,7 @@ export function TransferReceiptModal({ saleTotal, onClose, onApply }: TransferRe
         reference,
         bank: parsed?.bank ?? null,
         cbu: parsed?.cbu ?? null,
+        cuit: parsed?.cuit ?? null,
         amount: parsed?.amount ?? null,
         date: parsed?.date ?? null,
       });
@@ -183,6 +185,7 @@ export function TransferReceiptModal({ saleTotal, onClose, onApply }: TransferRe
       reference,
       bank: parsed?.bank ?? null,
       cbu: parsed?.cbu ?? null,
+      cuit: parsed?.cuit ?? null,
       amount: parsed?.amount ?? null,
       date: parsed?.date ?? null,
     });

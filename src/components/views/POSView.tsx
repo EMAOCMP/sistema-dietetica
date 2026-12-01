@@ -18,6 +18,7 @@ import { ticketPdfFile, downloadTicketPdf } from '../../lib/ticketPdf';
 import { shareFile } from '../../lib/share';
 import { ScaleModal } from '../ui/ScaleModal';
 import { TransferReceiptModal } from '../ui/TransferReceiptModal';
+import { receiptDateToIso } from '../../lib/transferReceipt';
 import { enqueueSale, getCachedCustomers, cacheCustomers, cacheProducts, getCachedProducts } from '../../lib/offlineDB';
 import { matchLocalProduct } from '../../lib/productLookup';
 import * as cartSvc from '../../lib/cartService';
@@ -81,6 +82,11 @@ export function POSView({ profile, showToast }: POSViewProps) {
   const [transferAccountOptions, setTransferAccountOptions] = useState<string[]>([]);
   const [transferAccountOther, setTransferAccountOther] = useState('');
   const [transferRef, setTransferRef] = useState('');
+  // Datos del comprobante leídos con OCR: se guardan con la venta para que
+  // queden disponibles en el historial y en una futura conciliación.
+  const [transferCbu, setTransferCbu] = useState('');
+  const [transferCuit, setTransferCuit] = useState('');
+  const [transferReceiptAt, setTransferReceiptAt] = useState('');
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   // Detalle tarjeta
   const [cardType, setCardType] = useState<'debit' | 'credit'>('debit');
@@ -390,6 +396,9 @@ export function POSView({ profile, showToast }: POSViewProps) {
       ...(transferBankEff ? { transfer_bank: transferBankEff } : {}),
       ...(transferAccountEff ? { transfer_account: transferAccountEff } : {}),
       ...(transferRef ? { transfer_ref: transferRef } : {}),
+      ...(transferCbu ? { transfer_cbu: transferCbu } : {}),
+      ...(transferCuit ? { transfer_cuit: transferCuit } : {}),
+      ...(transferReceiptAt ? { transfer_receipt_at: transferReceiptAt } : {}),
     } : {}),
     ...(paymentMethod === 'card' ? {
       card_type: cardType,
@@ -414,6 +423,9 @@ export function POSView({ profile, showToast }: POSViewProps) {
 
   const clearPaymentDetailOnce = () => {
     setTransferRef('');
+    setTransferCbu('');
+    setTransferCuit('');
+    setTransferReceiptAt('');
     setCardLast4('');
     setCardAuth('');
     setCardInstallments('1');
@@ -1103,6 +1115,12 @@ export function POSView({ profile, showToast }: POSViewProps) {
       if (sale.transfer_bank || sale.transferBank) paymentDetails.push(`Banco origen: ${sale.transfer_bank || sale.transferBank}`);
       if (sale.transfer_account || sale.transferAccount) paymentDetails.push(`Cuenta destino: ${sale.transfer_account || sale.transferAccount}`);
       if (sale.transfer_ref || sale.transferRef) paymentDetails.push(`Comprobante: ${sale.transfer_ref || sale.transferRef}`);
+      const cbu = sale.transfer_cbu || sale.transferCbu;
+      const cuit = sale.transfer_cuit || sale.transferCuit;
+      const receiptAt = sale.transfer_receipt_at || sale.transferReceiptAt;
+      if (cbu) paymentDetails.push(`CBU/CVU: ${cbu}`);
+      if (cuit) paymentDetails.push(`CUIT/CUIL: ${cuit}`);
+      if (receiptAt) paymentDetails.push(`Fecha comprobante: ${new Date(receiptAt).toLocaleString('es-AR')}`);
     }
     if (sale.paymentMethod === 'card') {
       const det = [
@@ -1723,6 +1741,14 @@ export function POSView({ profile, showToast }: POSViewProps) {
                   <p className="text-[9px] text-slate-500 dark:text-slate-400 mt-1">
                     Poné el <strong>Id. op.</strong> del comprobante de la transferencia (el código largo que da el banco/billetera).
                   </p>
+                  {(transferCbu || transferCuit || transferReceiptAt) && (
+                    <div className="mt-2 rounded-xl bg-white/70 dark:bg-black/20 border border-sky-100 dark:border-sky-500/20 px-2.5 py-2 text-[9px] text-slate-600 dark:text-slate-300 space-y-0.5">
+                      <p className="font-bold text-sky-800 dark:text-sky-300 uppercase tracking-wide">Datos leídos del comprobante</p>
+                      {transferCbu && <p>CBU/CVU: <span className="font-mono break-all">{transferCbu}</span></p>}
+                      {transferCuit && <p>CUIT/CUIL: <span className="font-mono">{transferCuit}</span></p>}
+                      {transferReceiptAt && <p>Fecha: {new Date(transferReceiptAt).toLocaleString('es-AR')}</p>}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -2465,8 +2491,11 @@ export function POSView({ profile, showToast }: POSViewProps) {
         <TransferReceiptModal
           saleTotal={totalAmount}
           onClose={() => setReceiptModalOpen(false)}
-          onApply={({ reference, bank }) => {
+          onApply={({ reference, bank, cbu, cuit, date }) => {
             setTransferRef(reference);
+            setTransferCbu(cbu || '');
+            setTransferCuit(cuit || '');
+            setTransferReceiptAt(receiptDateToIso(date) || '');
             if (bank) {
               const norm = normalizeBrandCode(bank);
               const canonical = bankOptions.find((b) => normalizeBrandCode(b) === norm);

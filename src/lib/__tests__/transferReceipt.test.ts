@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseReceiptAmount, parseTransferReceipt } from '../transferReceipt';
+import { parseReceiptAmount, parseTransferReceipt, receiptDateToIso } from '../transferReceipt';
 
 const naranjaXText = `
 ualó
@@ -101,5 +101,33 @@ describe('parseTransferReceipt', () => {
     expect(parsed.date).toBeNull();
     expect(parsed.cbu).toBeNull();
     expect(parsed.bank).toBeNull();
+  });
+});
+
+describe('receiptDateToIso', () => {
+  it('convierte la fecha del comprobante a ISO conservando fecha y hora', () => {
+    const iso = receiptDateToIso('23/11/2026 21:25');
+    expect(iso).toBeTruthy();
+    const date = new Date(iso as string);
+    expect(date.getFullYear()).toBe(2026);
+    expect(date.getMonth()).toBe(10);
+    expect(date.getDate()).toBe(23);
+    expect(date.getHours()).toBe(21);
+    expect(date.getMinutes()).toBe(25);
+  });
+
+  it('acepta solo fecha (sin hora)', () => {
+    const iso = receiptDateToIso('05/01/2026');
+    expect(iso).toBeTruthy();
+    const date = new Date(iso as string);
+    expect(date.getFullYear()).toBe(2026);
+    expect(date.getMonth()).toBe(0);
+    expect(date.getDate()).toBe(5);
+  });
+
+  it('devuelve null si la fecha no se puede interpretar', () => {
+    expect(receiptDateToIso(null)).toBeNull();
+    expect(receiptDateToIso('')).toBeNull();
+    expect(receiptDateToIso('hoy')).toBeNull();
   });
 });

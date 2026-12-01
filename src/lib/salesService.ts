@@ -201,6 +201,12 @@ export async function executeSale(args: {
   // algunas versiones desplegadas no lo guardan. set_sale_phone() cubre eso.
   await persistSalePhone(saleData!.id, customer.phone);
 
+  // Detalle del comprobante de transferencia (best-effort): además de
+  // banco/cuenta/referencia guardamos CBU/CUIT/fecha si vinieron del OCR.
+  if (paymentMethod === 'transfer') {
+    await persistSaleTransferDetail(saleData!.id, paymentDetail);
+  }
+
   return {
     saleId: saleData!.id,
     receiptNumber: saleData!.receipt_number || (payload.receipt_number as string | null) || null,
@@ -227,6 +233,42 @@ export async function persistSalePhone(saleId: string, phone?: string | null) {
     // Función ausente (SQL sin correr): probar update directo.
     if (!/function|schema cache|does not exist|PGRST202/i.test(error.message || '')) return;
     await supabase.from('sales').update({ customer_phone: digits }).eq('id', saleId);
+  } catch { /* esquema viejo o sin red: noop */ }
+}
+
+/**
+ * Persiste el detalle del comprobante de transferencia (best-effort).
+ * El RPC create_sale escribe banco/cuenta/referencia en `payments`, no en
+ * `sales`. Este RPC SECURITY DEFINER copia el detalle a la venta para que el
+ * vendedor lo vea en el historial y quede disponible para conciliación.
+ */
+export async function persistSaleTransferDetail(
+  saleId: string,
+  detail: Record<string, unknown>,
+) {
+  const allowed = [
+    'transfer_bank',
+    'transfer_account',
+    'transfer_ref',
+    'transfer_cbu',
+    'transfer_cuit',
+    'transfer_receipt_at',
+  ];
+  const clean = Object.fromEntries(
+    allowed
+      .map((key) => [key, detail[key]] as const)
+      .filter(([, value]) => value !== undefined && value !== null && value !== ''),
+  );
+  if (Object.keys(clean).length === 0) return;
+  try {
+    const { error } = await supabase.rpc('set_sale_transfer_detail', {
+      p_sale_id: saleId,
+      p_detail: clean,
+    });
+    if (!error) return;
+    // Función ausente (SQL sin correr): probar update directo (solo admin/supervisor).
+    if (!/function|schema cache|does not exist|PGRST202/i.test(error.message || '')) return;
+    await supabase.from('sales').update(clean).eq('id', saleId);
   } catch { /* esquema viejo o sin red: noop */ }
 }
 

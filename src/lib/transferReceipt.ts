@@ -167,6 +167,25 @@ function looksLikeCompactDate(value: string): boolean {
   return day >= 1 && day <= 31 && month >= 1 && month <= 12 && year >= 1900 && year <= 2100;
 }
 
+/**
+ * Convierte la fecha del comprobante ("dd/mm/aaaa hh:mm" o "dd/mm/aaaa") a
+ * ISO para guardarla en Supabase. Devuelve null si no se puede interpretar.
+ */
+export function receiptDateToIso(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?$/);
+  if (!match) return null;
+  const [, day, month, year, hours = '00', minutes = '00'] = match;
+  const date = new Date(
+    Number(year),
+    Number(month) - 1,
+    Number(day),
+    Number(hours),
+    Number(minutes)
+  );
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
 export function parseTransferReceipt(raw: string): ParsedTransferReceipt {
   const text = raw
     .replace(/\u00a0/g, ' ')

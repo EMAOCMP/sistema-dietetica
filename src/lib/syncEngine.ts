@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { persistSaleTransferDetail } from './salesService';
 import { upsertProductBarcode } from './productBarcodes';
 import { nextReceiptNumber } from './receipt';
 import {
@@ -221,6 +222,11 @@ async function syncSale(payload: any) {
       const phoneDigits = String(salePayload.customer_phone || '').replace(/\D/g, '');
       if (phoneDigits) {
         await supabase.rpc('set_sale_phone', { p_sale_id: saleId, p_phone: phoneDigits });
+      }
+
+      // Detalle del comprobante de transferencia (best-effort)
+      if ((salePayload.payment_method || '') === 'transfer') {
+        await persistSaleTransferDetail(saleId, salePayload);
       }
 
       // Fecha real de la venta offline: create_sale usa now(), así que una

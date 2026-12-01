@@ -539,6 +539,9 @@ export function HistoryView({ profile }: { profile: Profile | null }) {
       if (raw.transfer_bank) paymentDetails.push(`Banco origen: ${raw.transfer_bank}`);
       if (raw.transfer_account) paymentDetails.push(`Cuenta destino: ${raw.transfer_account}`);
       if (raw.transfer_ref) paymentDetails.push(`Comprobante: ${raw.transfer_ref}`);
+      if (raw.transfer_cbu) paymentDetails.push(`CBU/CVU: ${raw.transfer_cbu}`);
+      if (raw.transfer_cuit) paymentDetails.push(`CUIT/CUIL: ${raw.transfer_cuit}`);
+      if (raw.transfer_receipt_at) paymentDetails.push(`Fecha comprobante: ${new Date(raw.transfer_receipt_at).toLocaleString('es-AR')}`);
     }
     if (sale.payment_method === 'card') {
       const det = [
