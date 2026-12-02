@@ -47,7 +47,7 @@ const REFERENCE_LABEL_RE = new RegExp(
 
 const AMOUNT_SYMBOL_RE = /(?:\$|ars)\s*([\d][\d.,]*)/i;
 const AMOUNT_LABEL_RE = /(?:monto|importe|total)\s*:?\s*\$?\s*([\d][\d.,]*)/i;
-const DATE_RE = /\b(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})(?:\s*(?:-|·|,)?\s*(\d{1,2}):(\d{2}))?/;
+const DATE_RE = /\b(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})(?:\s*[-·,:]?\s*(\d{1,2}):(\d{2}))?/;
 const ISO_DATE_RE = /\b(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/;
 
 const BANKS: Array<[RegExp, string]> = [
@@ -146,11 +146,54 @@ function findCuit(text: string): string | null {
   return `${match[0].slice(0, 2)}-${match[0].slice(2, 10)}-${match[0].slice(10)}`;
 }
 
-function findBank(text: string): string | null {
+/**
+ * Busca el primer banco por posición en el texto (no por orden de la lista).
+ * Si dos patrones coinciden en el mismo lugar, gana el más largo.
+ */
+function firstBankMatch(text: string): string | null {
+  let best: { index: number; length: number; name: string } | null = null;
   for (const [pattern, name] of BANKS) {
-    if (pattern.test(text)) return name;
+    const match = text.match(pattern);
+    if (!match || match.index === undefined) continue;
+    const candidate = { index: match.index, length: match[0].length, name };
+    if (
+      !best ||
+      candidate.index < best.index ||
+      (candidate.index === best.index && candidate.length > best.length)
+    ) {
+      best = candidate;
+    }
   }
-  return null;
+  return best?.name ?? null;
+}
+
+/**
+ * Recorta la parte del comprobante que corresponde al emisor (origen).
+ * Muchos comprobantes muestran primero los datos del que envía y después
+ * "Para:" / "Destinatario" con el banco del que recibe. Si tomáramos el
+ * primer banco de todo el texto podríamos quedarnos con el banco destino.
+ */
+function originSection(text: string): string {
+  const ORIGIN_MARK_RE = /(?:^|\n)\s*(?:de\b\s*:?|emisor\b)/i;
+  const DEST_MARK_RE = /(?:^|\n)\s*(?:para\b\s*:?|destinatario\b)/i;
+  const origin = text.search(ORIGIN_MARK_RE);
+  const dest = text.search(DEST_MARK_RE);
+
+  if (origin >= 0) {
+    // Emisor antes que destinatario: desde el inicio (incluye el logo/banco
+    // del encabezado) hasta "Para:".
+    if (dest >= 0 && dest > origin) return text.slice(0, dest);
+    // Destinatario primero: desde "De:"/"Emisor" hasta el final.
+    return text.slice(origin);
+  }
+  // Sin etiqueta de emisor: todo lo anterior a "Para:"/"Destinatario".
+  if (dest >= 0) return text.slice(0, dest);
+  return text;
+}
+
+function findBank(text: string): string | null {
+  // Primero el banco del emisor (origen); si no aparece, el primero del texto.
+  return firstBankMatch(originSection(text)) ?? firstBankMatch(text);
 }
 
 /** Un ID de operación siempre tiene al menos un dígito. */

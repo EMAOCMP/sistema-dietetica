@@ -78,6 +78,49 @@ describe('parseTransferReceipt', () => {
     expect(parsed.reference).toBeNull();
   });
 
+  it('elige el banco del emisor y no el del destinatario', () => {
+    const parsed = parseTransferReceipt(`
+      Galicia
+      Transferencia enviada
+
+      $ 13.400
+      26/11/2026 : 17:30 h
+
+      De:
+
+      EDUARDO LUIS DARSIE
+
+      CUIT 23-14365617-9
+
+      CA $ N* 4060386-4 143-2
+
+      Cuenta en Banco Galicia
+
+      Para:
+
+      Jorge Emanuel Ocampo
+
+      CUIT 23-39298120-9
+
+      CBU 3840200500000002222222
+
+      Cuenta en UALA BANK S.A.U
+
+      Concepto
+
+      Varios
+
+      N? de operación
+
+      43531704108
+    `);
+    expect(parsed.bank).toBe('Galicia');
+    expect(parsed.amount).toBe(13400);
+    expect(parsed.date).toBe('26/11/2026 17:30');
+    expect(parsed.cuit).toBe('23-14365617-9');
+    expect(parsed.reference).toBe('43531704108');
+  });
+
   it('reconstruye el Id. op. si el OCR pierde los guiones', () => {
     const parsed = parseTransferReceipt(`
       Comprobante de transferencia
