@@ -34,3 +34,6 @@ test-results/
 playwright-report/
 blob-report/
 playwright/.cache/
+
+# Volcados locales de staging (pueden contener datos reales)
+supabase/bootstrap/

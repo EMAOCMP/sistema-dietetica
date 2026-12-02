@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "dev:https": "set DV_HTTPS=1&& vite",
+    "dev:staging": "vite --mode staging --port 3001",
     "build": "tsc -b && vite build",
+    "build:staging": "tsc -b && vite build --mode staging",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",

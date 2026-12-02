@@ -39,7 +39,15 @@ function loadEnvFile(name) {
   }
 }
 
-loadEnvFile('.env.local');
+// --env permite apuntar a un archivo distinto (ej. .env.staging.local) sin
+// mezclar credenciales con .env.local de producción.
+const envArgIndex = process.argv.indexOf('--env');
+const envArg = envArgIndex >= 0 ? process.argv[envArgIndex + 1] : null;
+if (envArg) {
+  loadEnvFile(envArg);
+} else {
+  loadEnvFile('.env.local');
+}
 loadEnvFile('.env');
 
 /* ---------- argumentos ---------- */
@@ -55,8 +63,10 @@ const usage = `Uso:
   node scripts/db.mjs "SELECT ..."                  (lectura, rollback)
   node scripts/db.mjs --file ruta.sql               (lectura, rollback)
   node scripts/db.mjs --file ruta.sql --write --yes (escritura, commit)
+  node scripts/db.mjs --env .env.staging.local "SELECT ..."
 
 Opciones:
+  --env <ruta>    Archivo de entorno a usar (default: .env.local)
   --file <ruta>   Ejecuta un archivo .sql
   --write         Habilita DDL/DML (requiere --yes)
   --yes           Confirma que la escritura fue aprobada por el usuario
@@ -80,7 +90,7 @@ const limit = Math.max(1, Number(valueOf('--limit') || 100));
 const positional = [];
 for (let i = 0; i < args.length; i += 1) {
   const arg = args[i];
-  if (arg === '--file' || arg === '--limit') {
+  if (arg === '--file' || arg === '--limit' || arg === '--env') {
     i += 1;
     continue;
   }
