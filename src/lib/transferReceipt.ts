@@ -191,9 +191,26 @@ function originSection(text: string): string {
   return text;
 }
 
+/**
+ * Busca el banco en la línea "Cuenta en ..." de una sección. Es el dato más
+ * confiable: identifica la cuenta del emisor aunque el encabezado del
+ * comprobante muestre otra marca.
+ */
+function bankInCuentaLine(section: string): string | null {
+  for (const line of section.split(/\n+/)) {
+    if (!/cuenta\s+en/i.test(line)) continue;
+    const bank = firstBankMatch(line);
+    if (bank) return bank;
+  }
+  return null;
+}
+
 function findBank(text: string): string | null {
-  // Primero el banco del emisor (origen); si no aparece, el primero del texto.
-  return firstBankMatch(originSection(text)) ?? firstBankMatch(text);
+  // 1) "Cuenta en <banco>" dentro de la sección del emisor (De:/Emisor).
+  // 2) Primer banco de esa sección (logo/encabezado).
+  // 3) Respaldo: primer banco de todo el texto.
+  const section = originSection(text);
+  return bankInCuentaLine(section) ?? firstBankMatch(section) ?? firstBankMatch(text);
 }
 
 /** Un ID de operación siempre tiene al menos un dígito. */

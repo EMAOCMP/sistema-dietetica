@@ -121,6 +121,26 @@ describe('parseTransferReceipt', () => {
     expect(parsed.reference).toBe('43531704108');
   });
 
+  it('prioriza la cuenta del emisor sobre el logo del encabezado', () => {
+    const parsed = parseTransferReceipt(`
+      Ualá
+      Transferencia enviada
+      $ 5.000
+      26/11/2026 · 17:30 h
+
+      De:
+      Juan Pérez
+      CUIT 20-12345678-9
+      Cuenta en Banco Galicia
+
+      Para:
+      Jorge Emanuel Ocampo
+      CUIT 23-39298120-9
+      Cuenta en UALA BANK S.A.U
+    `);
+    expect(parsed.bank).toBe('Galicia');
+  });
+
   it('reconstruye el Id. op. si el OCR pierde los guiones', () => {
     const parsed = parseTransferReceipt(`
       Comprobante de transferencia
