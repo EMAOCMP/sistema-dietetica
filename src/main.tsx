@@ -2,6 +2,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
+import { AppErrorBoundary } from './components/ui/AppErrorBoundary'
+import { installGlobalErrorLogging } from './lib/errorLogging'
+
+installGlobalErrorLogging()
 
 if ('serviceWorker' in navigator) {
   if (import.meta.env.DEV) {
@@ -40,6 +44,8 @@ if ('serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
   </StrictMode>,
 )

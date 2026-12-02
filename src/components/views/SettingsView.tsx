@@ -11,6 +11,7 @@ import { Shield, Save, Loader2, Plus, Trash2, MapPin, Store, Percent, ReceiptTex
 import { WhatsappLogo } from '@phosphor-icons/react';
 import { useOnboarding } from '../../features/onboarding';
 import { canManageSettings, isAdmin } from '../../lib/permissions';
+import { ErrorLogsSection } from './ErrorLogsSection';
 
 interface LocationRow {
   id: string;
@@ -661,6 +662,8 @@ export function SettingsView({ currentUser, showToast }: {
           </button>
         </div>
       </section>
+
+      <ErrorLogsSection currentUser={currentUser} showToast={showToast} />
 
       <section className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3 shadow-sm">
         <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Ubicaciones</p>
