@@ -53,7 +53,7 @@ const ISO_DATE_RE = /\b(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/;
 const BANKS: Array<[RegExp, string]> = [
   [/naranja\s*x/i, 'Naranja X'],
   [/mercado\s*pago|\bmp\b/i, 'Mercado Pago'],
-  [/\bual[aá]\b/i, 'Ualá'],
+  [/\bual[aáoó](?![a-z0-9])/i, 'Ualá'],
   [/brubank/i, 'Brubank'],
   [/banco\s*naci[oó]n|\bnaci[oó]n\b/i, 'Nación'],
   [/galicia/i, 'Galicia'],
@@ -68,6 +68,10 @@ const BANKS: Array<[RegExp, string]> = [
   [/personal\s*pay/i, 'Personal Pay'],
   [/lemon/i, 'Lemon'],
 ];
+
+// Etiquetas que separan los datos del emisor (origen) y del destinatario.
+const ORIGIN_MARK_RE = /(?:^|\n)\s*(?:de\b\s*:?|emisor\b)/i;
+const DEST_MARK_RE = /(?:^|\n)\s*(?:para\b\s*:?|destinatario\b)/i;
 
 /** Convierte "11.500", "1.234,56" o "9800" a número. */
 export function parseReceiptAmount(raw: string): number | null {
@@ -120,30 +124,62 @@ function findDate(text: string): string | null {
   return hh && mm ? `${day}/${month}/${year} ${hh.padStart(2, '0')}:${mm}` : `${day}/${month}/${year}`;
 }
 
-function findCbu(text: string): string | null {
-  // Primero buscamos la línea que dice CBU/CVU: ahí está el número seguro.
-  for (const line of text.split(/\n+/)) {
+function cbuFromLines(section: string): string | null {
+  // Línea que dice CBU/CVU: ahí está el número seguro.
+  for (const line of section.split(/\n+/)) {
     if (/(?:cbu|cvu)/i.test(line)) {
       const digits = line.replace(/\D/g, '');
       const match = digits.match(/\d{22}/);
       if (match) return match[0];
     }
   }
-  // Respaldo: 22 dígitos seguidos en una misma línea, aunque tengan espacios.
+  return null;
+}
+
+function findCbu(text: string): string | null {
+  const origin = originSection(text);
+  // 1) CBU/CVU con etiqueta en la sección del emisor.
+  const labeledOrigin = cbuFromLines(origin);
+  if (labeledOrigin) return labeledOrigin;
+
+  // 2) 22 dígitos en la sección del emisor (comprobantes sin etiqueta).
+  const originDigits = origin.match(/(?<!\d)(?:\d[ \t-]*){22}(?!\d)/);
+  if (originDigits) return originDigits[0].replace(/\D/g, '');
+
+  // 3) Respaldo: CBU/CVU con etiqueta en todo el texto.
+  const labeled = cbuFromLines(text);
+  if (labeled) return labeled;
+
+  // 4) Respaldo: 22 dígitos en cualquier parte, aunque tengan espacios.
   const match = text.match(/(?<!\d)(?:\d[ \t-]*){22}(?!\d)/);
   return match ? match[0].replace(/\D/g, '') : null;
 }
 
-function findCuit(text: string): string | null {
-  const dashed = text.match(/\b\d{2}-\d{8}-\d\b/);
-  if (dashed) return dashed[0];
-
-  const line = text.split(/\n+/).find((l) => /cuit|cuil/i.test(l));
+function cuitFromLines(section: string): string | null {
+  const line = section.split(/\n+/).find((l) => /cuit|cuil/i.test(l));
   if (!line) return null;
   const digits = line.replace(/\D/g, '');
   const match = digits.match(/\d{11}/);
   if (!match) return null;
   return `${match[0].slice(0, 2)}-${match[0].slice(2, 10)}-${match[0].slice(10)}`;
+}
+
+function findCuit(text: string): string | null {
+  const origin = originSection(text);
+  // 1) CUIT con guiones en la sección del emisor.
+  const dashedOrigin = origin.match(/\b\d{2}-\d{8}-\d\b/);
+  if (dashedOrigin) return dashedOrigin[0];
+
+  // 2) Línea CUIT/CUIL en la sección del emisor.
+  const fromOrigin = cuitFromLines(origin);
+  if (fromOrigin) return fromOrigin;
+
+  // 3) Respaldo: primer CUIT con guiones de todo el texto.
+  const dashed = text.match(/\b\d{2}-\d{8}-\d\b/);
+  if (dashed) return dashed[0];
+
+  // 4) Respaldo: primera línea CUIT/CUIL de todo el texto.
+  return cuitFromLines(text);
 }
 
 /**
@@ -174,8 +210,6 @@ function firstBankMatch(text: string): string | null {
  * primer banco de todo el texto podríamos quedarnos con el banco destino.
  */
 function originSection(text: string): string {
-  const ORIGIN_MARK_RE = /(?:^|\n)\s*(?:de\b\s*:?|emisor\b)/i;
-  const DEST_MARK_RE = /(?:^|\n)\s*(?:para\b\s*:?|destinatario\b)/i;
   const origin = text.search(ORIGIN_MARK_RE);
   const dest = text.search(DEST_MARK_RE);
 
@@ -189,6 +223,13 @@ function originSection(text: string): string {
   // Sin etiqueta de emisor: todo lo anterior a "Para:"/"Destinatario".
   if (dest >= 0) return text.slice(0, dest);
   return text;
+}
+
+/** Encabezado del comprobante: lo que aparece antes de "De:" o "Para:". */
+function headerSection(text: string): string {
+  const marks = [text.search(ORIGIN_MARK_RE), text.search(DEST_MARK_RE)].filter((i) => i >= 0);
+  if (marks.length === 0) return text;
+  return text.slice(0, Math.min(...marks));
 }
 
 /**
@@ -207,10 +248,16 @@ function bankInCuentaLine(section: string): string | null {
 
 function findBank(text: string): string | null {
   // 1) "Cuenta en <banco>" dentro de la sección del emisor (De:/Emisor).
-  // 2) Primer banco de esa sección (logo/encabezado).
-  // 3) Respaldo: primer banco de todo el texto.
-  const section = originSection(text);
-  return bankInCuentaLine(section) ?? firstBankMatch(section) ?? firstBankMatch(text);
+  // 2) Banco del encabezado (la app/banco que emitió el comprobante).
+  // 3) Primer banco de la sección del emisor.
+  // 4) Respaldo: primer banco de todo el texto.
+  const origin = originSection(text);
+  return (
+    bankInCuentaLine(origin) ??
+    firstBankMatch(headerSection(text)) ??
+    firstBankMatch(origin) ??
+    firstBankMatch(text)
+  );
 }
 
 /** Un ID de operación siempre tiene al menos un dígito. */

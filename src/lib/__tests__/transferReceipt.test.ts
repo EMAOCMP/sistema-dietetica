@@ -32,14 +32,14 @@ describe('parseReceiptAmount', () => {
 });
 
 describe('parseTransferReceipt', () => {
-  it('extrae los datos del comprobante de Naranja X', () => {
+  it('extrae los datos del comprobante de Ualá (destino Naranja X)', () => {
     const parsed = parseTransferReceipt(naranjaXText);
     expect(parsed.reference).toBe('f36819de-b4eb-11a6-9dd2-58b32daaf3cd');
     expect(parsed.amount).toBe(11500);
     expect(parsed.date).toBe('23/11/2026 21:25');
-    expect(parsed.cbu).toBe('4530000800013540603060');
-    expect(parsed.cuit).toBe('23-29205120-4');
-    expect(parsed.bank).toBe('Naranja X');
+    expect(parsed.cbu).toBe('3840200500000002222222');
+    expect(parsed.cuit).toBe('23-39298120-9');
+    expect(parsed.bank).toBe('Ualá');
   });
 
   it('detecta un N° de operación numérico con etiqueta', () => {
@@ -139,6 +139,42 @@ describe('parseTransferReceipt', () => {
       Cuenta en UALA BANK S.A.U
     `);
     expect(parsed.bank).toBe('Galicia');
+  });
+
+  it('detecta el emisor cuando el destinatario aparece primero (Ualá)', () => {
+    const parsed = parseTransferReceipt(`
+      ualá
+      Comprobante de transferencia
+      $ 3.500
+      28/11/2026 - 20:35 hs
+
+      Destinatario
+      Lucia Luduena
+      Cuenta destino
+      Mercado Pago
+      CVU destino
+      0000003100012924831808
+      CUIT/CUIL destino
+      27-44200954-1
+
+      Emisor
+      Jorge Emanuel Ocampo
+      CBU emisor
+      3840200500000002222222
+      CUIT/CUIL emisor
+      23-39298120-9
+
+      Motivo
+      Varios
+      Id. Op.
+      7a93c392-d435-ae96-4421-ecb9f1c1f18a
+    `);
+    expect(parsed.bank).toBe('Ualá');
+    expect(parsed.amount).toBe(3500);
+    expect(parsed.date).toBe('28/11/2026 20:35');
+    expect(parsed.cbu).toBe('3840200500000002222222');
+    expect(parsed.cuit).toBe('23-39298120-9');
+    expect(parsed.reference).toBe('7a93c392-d435-ae96-4421-ecb9f1c1f18a');
   });
 
   it('reconstruye el Id. op. si el OCR pierde los guiones', () => {
