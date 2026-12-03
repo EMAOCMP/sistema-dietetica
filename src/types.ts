@@ -5,6 +5,8 @@ export interface Profile {
   email: string;
   full_name: string;
   role: UserRole;
+  /** Solo los usuarios habilitados por un admin pueden operar. */
+  approved?: boolean;
 }
 
 export interface Product {

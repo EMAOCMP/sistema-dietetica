@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import { Lock, Mail } from 'lucide-react';
+import { Lock, Mail, User } from 'lucide-react';
 
-type AuthMode = 'signin' | 'forgot';
+type AuthMode = 'signin' | 'signup' | 'forgot';
 
 export function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mode, setMode] = useState<AuthMode>('signin');
+  const [fullName, setFullName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -24,6 +25,24 @@ export function Login() {
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
         if (resetError) throw resetError;
         setSuccess('Si el correo está registrado, vas a recibir un enlace para crear una nueva contraseña. Revisá también spam.');
+        return;
+      }
+
+      if (mode === 'signup') {
+        const { error: signUpError } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: fullName || 'Usuario',
+            },
+          },
+        });
+        if (signUpError) throw signUpError;
+
+        setSuccess('Cuenta creada. Revisá tu correo para confirmarla y pedile al administrador que habilite tu acceso.');
+        setMode('signin');
+        setPassword('');
         return;
       }
 
@@ -71,6 +90,25 @@ export function Login() {
         )}
 
         <form onSubmit={handleAuth} className="space-y-4">
+          {mode === 'signup' && (
+            <div>
+              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1 dark:text-zinc-400">Nombre Completo</label>
+              <div className="relative">
+                <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 dark:text-zinc-400">
+                  <User size={18} />
+                </span>
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className={inputCls}
+                  placeholder="Juan Pérez"
+                />
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1 dark:text-zinc-400">Correo Electrónico</label>
             <div className="relative">
@@ -123,12 +161,12 @@ export function Login() {
             disabled={loading}
             className="w-full py-3.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-xl shadow-glow-brand transition duration-200 disabled:opacity-50 text-base cursor-pointer"
           >
-            {loading ? 'Procesando...' : mode === 'forgot' ? 'Enviar enlace de recuperación' : 'Iniciar Sesión'}
+            {loading ? 'Procesando...' : mode === 'signup' ? 'Crear cuenta' : mode === 'forgot' ? 'Enviar enlace de recuperación' : 'Iniciar Sesión'}
           </button>
         </form>
 
         <div className="mt-6 text-center space-y-2">
-          {mode === 'forgot' && (
+          {mode === 'forgot' ? (
             <>
               <button
                 type="button"
@@ -140,6 +178,25 @@ export function Login() {
               <p className="text-[11px] text-slate-500 dark:text-zinc-400">
                 Si no recibís el correo, pedile al administrador que revise el usuario en Supabase.
               </p>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode(mode === 'signup' ? 'signin' : 'signup');
+                  setError(null);
+                  setSuccess(null);
+                }}
+                className="text-sm text-brand-600 hover:text-brand-700 hover:underline font-bold transition cursor-pointer dark:text-brand-400 dark:hover:text-brand-300"
+              >
+                {mode === 'signup' ? '¿Ya tenés cuenta? Inicia sesión' : '¿Sos nuevo? Creá tu cuenta'}
+              </button>
+              {mode === 'signup' && (
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                  La cuenta queda pendiente hasta que el administrador habilite tu acceso.
+                </p>
+              )}
             </>
           )}
         </div>

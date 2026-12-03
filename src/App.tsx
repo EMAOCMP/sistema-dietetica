@@ -3,6 +3,7 @@ import { supabase } from './lib/supabase';
 import type { Profile } from './types';
 import { Login } from './components/layout/Login';
 import { NewPassword } from './components/layout/NewPassword';
+import { PendingApproval } from './components/layout/PendingApproval';
 import { Navbar } from './components/layout/Navbar';
 import { DashboardView } from './components/views/DashboardView';
 import { POSView } from './components/views/POSView';
@@ -142,10 +143,10 @@ export function App() {
   // Motor de sincronización offline: arranca con la sesión resuelta para que
   // la cola se sincronice con el usuario correcto (aislamiento por user_id).
   useEffect(() => {
-    if (!profile?.id) return;
+    if (!profile?.id || profile.approved === false) return;
     startSyncEngine(profile.id);
     return () => stopSyncEngine();
-  }, [profile?.id]);
+  }, [profile?.id, profile?.approved]);
 
   type ToastKind = 'info' | 'success' | 'warning' | 'error';
   const [toastKind, setToastKind] = useState<ToastKind>('info');
@@ -290,6 +291,12 @@ export function App() {
 
   if (!session) {
     return <Login />;
+  }
+
+  // Registro con aprobación: hasta que un admin habilite la cuenta, no entra.
+  // El bloqueo definitivo está en RLS (`require_approved`).
+  if (profile && profile.approved === false) {
+    return <PendingApproval profile={profile} onLogout={handleLogout} />;
   }
 
   return (

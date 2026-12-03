@@ -4,6 +4,7 @@ import type { Profile, UserRole } from '../../types';
 import {
   Shield, Mail, Award, CheckCircle, X, Activity, Loader2,
   Crown, Eye, ShoppingCart, Users, RefreshCw, ChevronDown,
+  Clock, UserCheck,
 } from 'lucide-react';
 import { EmptyState } from '../../features/onboarding';
 import {
@@ -57,6 +58,7 @@ export function UsersView({ currentUser }: UsersViewProps) {
   const [loadingActivity, setLoadingActivity] = useState(false);
   const [openRoleMenu, setOpenRoleMenu] = useState<string | null>(null);
   const [permissionsRole, setPermissionsRole] = useState<UserRole | null>(null);
+  const [pendingRoles, setPendingRoles] = useState<Record<string, UserRole>>({});
 
   const fetchUsers = async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -96,7 +98,7 @@ export function UsersView({ currentUser }: UsersViewProps) {
     try {
       const { error } = await supabase
         .from('profiles')
-        .update({ role: newRole })
+        .update({ role: newRole, approved: true })
         .eq('id', userId);
 
       if (error) throw error;
@@ -105,6 +107,32 @@ export function UsersView({ currentUser }: UsersViewProps) {
       setTimeout(() => setSuccessMsg(null), 3000);
     } catch (err: any) {
       alert('Error al actualizar rol: ' + err.message);
+    }
+  };
+
+  const handleApprove = async (userId: string) => {
+    if (!canChangeUserRoles(currentUser?.role)) {
+      alert('Solo los administradores pueden habilitar usuarios.');
+      return;
+    }
+    const role = pendingRoles[userId] ?? 'vendedor';
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ approved: true, role })
+        .eq('id', userId);
+
+      if (error) throw error;
+      setSuccessMsg(`Usuario habilitado como ${ROLE_META[role].label}.`);
+      setPendingRoles((prev) => {
+        const next = { ...prev };
+        delete next[userId];
+        return next;
+      });
+      fetchUsers();
+      setTimeout(() => setSuccessMsg(null), 3000);
+    } catch (err: any) {
+      alert('Error al habilitar usuario: ' + err.message);
     }
   };
 
@@ -163,10 +191,12 @@ export function UsersView({ currentUser }: UsersViewProps) {
 
   const canChangeRoles = canChangeUserRoles(currentUser?.role);
 
+  const pendingUsers = users.filter((u) => u.approved === false);
+
   const roleCounts = {
-    admin: users.filter((u) => u.role === 'admin').length,
-    supervisor: users.filter((u) => u.role === 'supervisor').length,
-    vendedor: users.filter((u) => u.role === 'vendedor').length,
+    admin: users.filter((u) => u.approved !== false && u.role === 'admin').length,
+    supervisor: users.filter((u) => u.approved !== false && u.role === 'supervisor').length,
+    vendedor: users.filter((u) => u.approved !== false && u.role === 'vendedor').length,
   };
 
   return (
@@ -218,6 +248,59 @@ export function UsersView({ currentUser }: UsersViewProps) {
           ))}
         </div>
       </section>
+
+      {pendingUsers.length > 0 && canChangeRoles && (
+        <section className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0">
+              <Clock size={18} className="text-amber-500" />
+            </div>
+            <div>
+              <p className="text-sm font-extrabold text-slate-900 dark:text-white">
+                Solicitudes pendientes ({pendingUsers.length})
+              </p>
+              <p className="text-xs text-slate-500 dark:text-zinc-400">
+                Elegí el rol y habilitá el acceso. Hasta entonces la cuenta no puede operar.
+              </p>
+            </div>
+          </div>
+          <div className="space-y-2">
+            {pendingUsers.map((u) => (
+              <div
+                key={u.id}
+                className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl bg-white/80 dark:bg-black/20 px-3 py-2.5"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-slate-900 dark:text-white truncate">{u.full_name}</p>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 truncate">{u.email}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <select
+                    value={pendingRoles[u.id] ?? 'vendedor'}
+                    onChange={(e) =>
+                      setPendingRoles((prev) => ({ ...prev, [u.id]: e.target.value as UserRole }))
+                    }
+                    aria-label={`Rol para ${u.full_name}`}
+                    className="px-2.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 cursor-pointer dark:bg-obsidian-800 dark:border-obsidian-600 dark:text-zinc-200"
+                  >
+                    {ROLE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => void handleApprove(u.id)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition cursor-pointer"
+                  >
+                    <UserCheck size={14} />
+                    Habilitar
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {successMsg && (
         <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 rounded-2xl text-sm flex items-center gap-2.5">
@@ -290,7 +373,12 @@ export function UsersView({ currentUser }: UsersViewProps) {
                         </span>
                       </td>
                       <td className="px-5 py-4">
-                        {canChangeRoles ? (
+                        {u.approved === false ? (
+                          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border bg-amber-500/15 text-amber-500 border-amber-500/30">
+                            <Clock size={13} />
+                            Pendiente
+                          </span>
+                        ) : canChangeRoles ? (
                           <div className="relative">
                             <button
                               onClick={() => setOpenRoleMenu(openRoleMenu === u.id ? null : u.id)}
@@ -341,7 +429,11 @@ export function UsersView({ currentUser }: UsersViewProps) {
                         )}
                       </td>
                       <td className="px-5 py-4">
-                        <PermissionChips role={u.role} onOpen={() => setPermissionsRole(u.role)} />
+                        {u.approved === false ? (
+                          <span className="text-xs text-slate-400 dark:text-slate-500">Sin permisos hasta habilitar</span>
+                        ) : (
+                          <PermissionChips role={u.role} onOpen={() => setPermissionsRole(u.role)} />
+                        )}
                       </td>
                       <td className="px-5 py-4 text-center">
                         <button
