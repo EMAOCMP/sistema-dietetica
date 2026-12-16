@@ -337,7 +337,7 @@ export function ProductsView({ showToast, profile }: { showToast?: (msg: string,
     const cost = moneyOrZero(costPrice);
     const margin = parseFloat(autoMargin) || 0;
     if (cost <= 0 || margin <= 0 || margin >= 100) return;
-    const price = Math.round((cost / (1 - margin / 100)) * 100) / 100;
+    const price = Math.round((cost * (1 + margin / 100)) * 100) / 100;
     if (autoCalcField === 'wholesale') {
       setWholesalePrice(price.toString());
       if (moneyOrZero(retailPrice) < price) setRetailPrice(price.toString());
@@ -542,8 +542,8 @@ export function ProductsView({ showToast, profile }: { showToast?: (msg: string,
   const liveMargin = (price: string) => {
     const cost = moneyOrZero(costPrice);
     const sell = moneyOrZero(price);
-    if (sell <= 0) return null;
-    return (((sell - cost) / sell) * 100).toFixed(1);
+    if (sell <= 0 || cost <= 0) return null;
+    return (((sell - cost) / cost) * 100).toFixed(1);
   };
 
   const handleSaveProduct = async (e: React.FormEvent) => {
