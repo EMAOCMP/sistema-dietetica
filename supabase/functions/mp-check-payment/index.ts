@@ -89,10 +89,12 @@ async function findPaymentByExternalRef(
   for (const token of mpTokens()) {
     const headers = { Authorization: `Bearer ${token}` };
 
-    // 1) Busqueda directa por external_reference
+    // 1) Busqueda directa por external_reference.
+    //    IMPORTANTE: el endpoint de busqueda es /v1/payments/search.
+    //    /v1/payments (sin /search) NO acepta filtros y nunca devuelve el pago.
     try {
       const url =
-        `https://api.mercadopago.com/v1/payments?external_reference=${encodeURIComponent(externalRef)}&limit=1`;
+        `https://api.mercadopago.com/v1/payments/search?sort=date_created&criteria=desc&external_reference=${encodeURIComponent(externalRef)}&limit=1`;
       const resp = await fetch(url, { headers });
       if (resp.ok) {
         const data = await resp.json();
@@ -100,20 +102,37 @@ async function findPaymentByExternalRef(
       }
     } catch { /* probamos con el siguiente metodo */ }
 
-    // 2) Via preference_id -> payment_id
+    // 2) Via merchant order (Checkout Pro crea una orden con el external_reference)
+    try {
+      const resp = await fetch(
+        `https://api.mercadopago.com/v1/merchant_orders/search?external_reference=${encodeURIComponent(externalRef)}&limit=1`,
+        { headers },
+      );
+      if (resp.ok) {
+        const data = await resp.json();
+        const mo = data?.elements?.[0] ?? data?.results?.[0] ?? null;
+        const pid = mo?.payments?.[0]?.id ?? null;
+        if (pid) {
+          const r2 = await fetch(
+            `https://api.mercadopago.com/v1/payments/${encodeURIComponent(String(pid))}`,
+            { headers },
+          );
+          if (r2.ok) return await r2.json();
+        }
+      }
+    } catch { /* probamos con el siguiente metodo */ }
+
+    // 3) Via preference_id -> orden asociada
     if (preferenceId) {
       try {
         const resp = await fetch(
-          `https://api.mercadopago.com/v1/checkout/preferences/${encodeURIComponent(preferenceId)}`,
+          `https://api.mercadopago.com/v1/merchant_orders/search?preference_id=${encodeURIComponent(preferenceId)}&limit=1`,
           { headers },
         );
         if (resp.ok) {
-          const pref = await resp.json();
-          const pid =
-            pref?.payment_id ??
-            pref?.payments?.[0]?.id ??
-            pref?.last_updated?.id ??
-            null;
+          const data = await resp.json();
+          const mo = data?.elements?.[0] ?? data?.results?.[0] ?? null;
+          const pid = mo?.payments?.[0]?.id ?? null;
           if (pid) {
             const r2 = await fetch(
               `https://api.mercadopago.com/v1/payments/${encodeURIComponent(String(pid))}`,

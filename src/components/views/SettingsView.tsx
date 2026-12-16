@@ -471,62 +471,64 @@ export function SettingsView({ currentUser, showToast }: {
         </button>
       </section>
 
-      <section data-tour="settings-mp" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3 shadow-sm">
-        <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Pagos</p>
-        <p className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-          <span>💙 Mercado Pago (Integración POS y Links de Pago)</span>
-        </p>
-        <p className="text-[11px] text-slate-500 font-semibold leading-relaxed">
-          El link de pago se crea con la <b>Edge Function <code>mp-create-preference</code></b> (token seguro en
-          Secrets de Supabase, monto exacto de la venta). En modo <b>Prueba</b> usa el secret
-          <code>MP_ACCESS_TOKEN_TEST</code>; en modo <b>Producción</b> usa <code>MP_ACCESS_TOKEN</code>.
-          Los campos de abajo son un respaldo opcional.
-        </p>
-        <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Modo</span>
-          <div className="flex bg-slate-200/80 dark:bg-[#232323] p-1 rounded-xl text-xs font-bold">
-            <button
-              onClick={() => setMpSettings({ ...mpSettings, mpMode: 'test' })}
-              className={`px-3.5 py-1.5 rounded-lg transition cursor-pointer ${mpSettings.mpMode === 'prod' ? 'text-slate-600 dark:text-zinc-400' : 'bg-sky-600 text-white shadow-sm'}`}
-            >
-              🧪 Prueba
+      {isAdmin(currentUser?.role) && (
+        <section data-tour="settings-mp" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3 shadow-sm">
+          <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Pagos</p>
+          <p className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+            <span>💙 Mercado Pago (Integración POS y Links de Pago)</span>
+          </p>
+          <p className="text-[11px] text-slate-500 font-semibold leading-relaxed">
+            El link de pago se crea con la <b>Edge Function <code>mp-create-preference</code></b> (token seguro en
+            Secrets de Supabase, monto exacto de la venta). En modo <b>Prueba</b> usa el secret
+            <code>MP_ACCESS_TOKEN_TEST</code>; en modo <b>Producción</b> usa <code>MP_ACCESS_TOKEN</code>.
+            Los campos de abajo son un respaldo opcional.
+          </p>
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest">Modo</span>
+            <div className="flex bg-slate-200/80 dark:bg-[#232323] p-1 rounded-xl text-xs font-bold">
+              <button
+                onClick={() => setMpSettings({ ...mpSettings, mpMode: 'test' })}
+                className={`px-3.5 py-1.5 rounded-lg transition cursor-pointer ${mpSettings.mpMode === 'prod' ? 'text-slate-600 dark:text-zinc-400' : 'bg-sky-600 text-white shadow-sm'}`}
+              >
+                🧪 Prueba
+              </button>
+              <button
+                onClick={() => setMpSettings({ ...mpSettings, mpMode: 'prod' })}
+                className={`px-3.5 py-1.5 rounded-lg transition cursor-pointer ${mpSettings.mpMode === 'prod' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 dark:text-zinc-400'}`}
+              >
+                💰 Producción
+              </button>
+            </div>
+          </div>
+          {mpSettings.mpMode === 'prod' && (
+            <p className="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+              ⚠️ Modo producción: los links/QR generados en el POS cobrarán dinero real. Usalo solo con la cuenta definitiva.
+            </p>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="text-[11px] font-bold text-slate-500">Access Token (respaldo, PROD / Test)
+              <input value={mpSettings.accessToken} onChange={(e) => setMpSettings({ ...mpSettings, accessToken: e.target.value })}
+                placeholder="APP_USR-..."
+                className="mt-0.5 w-full px-3 py-2 border-2 border-slate-200 dark:border-[#333333] rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-white bg-white dark:bg-[#232323] focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            </label>
+            <label className="text-[11px] font-bold text-slate-500">Public Key
+              <input value={mpSettings.publicKey} onChange={(e) => setMpSettings({ ...mpSettings, publicKey: e.target.value })}
+                placeholder="APP_USR-..."
+                className="mt-0.5 w-full px-3 py-2 border-2 border-slate-200 dark:border-[#333333] rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-white bg-white dark:bg-[#232323] focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            </label>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={handleSaveMp}
+              className="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-sm font-bold transition cursor-pointer flex items-center gap-1.5">
+              <Save size={16} /> Guardar respaldo
             </button>
-            <button
-              onClick={() => setMpSettings({ ...mpSettings, mpMode: 'prod' })}
-              className={`px-3.5 py-1.5 rounded-lg transition cursor-pointer ${mpSettings.mpMode === 'prod' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 dark:text-zinc-400'}`}
-            >
-              💰 Producción
+            <button onClick={handleTestMp} disabled={mpTesting}
+              className="px-4 py-2.5 bg-white border-2 border-sky-500 text-sky-600 hover:bg-sky-50 rounded-xl text-sm font-bold transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50">
+              {mpTesting ? <Loader2 size={16} className="animate-spin" /> : null} Probar conexión (Edge Function)
             </button>
           </div>
-        </div>
-        {mpSettings.mpMode === 'prod' && (
-          <p className="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-            ⚠️ Modo producción: los links/QR generados en el POS cobrarán dinero real. Usalo solo con la cuenta definitiva.
-          </p>
-        )}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="text-[11px] font-bold text-slate-500">Access Token (respaldo, PROD / Test)
-            <input value={mpSettings.accessToken} onChange={(e) => setMpSettings({ ...mpSettings, accessToken: e.target.value })}
-              placeholder="APP_USR-..."
-              className="mt-0.5 w-full px-3 py-2 border-2 border-slate-200 dark:border-[#333333] rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-white bg-white dark:bg-[#232323] focus:outline-none focus:ring-2 focus:ring-sky-500" />
-          </label>
-          <label className="text-[11px] font-bold text-slate-500">Public Key
-            <input value={mpSettings.publicKey} onChange={(e) => setMpSettings({ ...mpSettings, publicKey: e.target.value })}
-              placeholder="APP_USR-..."
-              className="mt-0.5 w-full px-3 py-2 border-2 border-slate-200 dark:border-[#333333] rounded-xl text-sm font-mono font-bold text-slate-900 dark:text-white bg-white dark:bg-[#232323] focus:outline-none focus:ring-2 focus:ring-sky-500" />
-          </label>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button onClick={handleSaveMp}
-            className="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-sm font-bold transition cursor-pointer flex items-center gap-1.5">
-            <Save size={16} /> Guardar respaldo
-          </button>
-          <button onClick={handleTestMp} disabled={mpTesting}
-            className="px-4 py-2.5 bg-white border-2 border-sky-500 text-sky-600 hover:bg-sky-50 rounded-xl text-sm font-bold transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50">
-            {mpTesting ? <Loader2 size={16} className="animate-spin" /> : null} Probar conexión (Edge Function)
-          </button>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section data-tour="settings-point" className="bg-white dark:bg-[#1F1F1F] rounded-3xl border border-slate-200 dark:border-[#333333] p-4 sm:p-5 space-y-3 shadow-sm">
         <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Terminal</p>
